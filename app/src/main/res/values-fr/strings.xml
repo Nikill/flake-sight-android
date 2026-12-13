@@ -5,7 +5,6 @@
         <item quantity="one">%d webcam</item>
         <item quantity="other">%d webcams</item>
     </plurals>
-    <string name="forecast_only">Prévisions uniquement</string>
 
     <string name="search_prompt">Station, région ou webcam</string>
     <string name="clear_search">Effacer la recherche</string>
@@ -41,11 +40,9 @@
 
     <string name="back">Retour</string>
     <string name="website">Site web</string>
-    <string name="no_webcams">Aucune webcam</string>
     <string name="season_opening_planned">Ouverture prévue le %1$s</string>
     <string name="season_planned_until">Saison prévue jusqu\'au %1$s</string>
     <string name="season_ended">Saison terminée le %1$s</string>
-    <string name="no_webcams_description">Cette station ne publie pas encore de webcam que Flake Sight peut afficher.</string>
 
     <string name="add_to_favourites">Ajouter aux favoris</string>
     <string name="remove_from_favourites">Retirer des favoris</string>
@@ -258,4 +255,18 @@
     <string name="error_bad_status_code">Le serveur de la webcam a renvoyé une erreur (%1$d).</string>
     <string name="error_not_an_image">Le serveur de la webcam n\'a pas renvoyé d\'image.</string>
     <string name="error_unreachable">Le serveur de la webcam est injoignable.</string>
+    <string name="depth_summit">Sommet %1$s</string>
+    <string name="depth_base">Bas %1$s</string>
+    <string name="sorted_by_name">Trié par nom</string>
+    <string name="sorted_by_distance">Trié par distance à vol d\'oiseau</string>
+    <string name="sorted_by_snow_forecast">Trié par neige prévue sur les %1$d prochains jours</string>
+    <string name="sorted_by_recent_snow">Trié par neige tombée sur les %1$d derniers jours</string>
+    <string name="figure_expected">prévus</string>
+    <string name="figure_fallen">tombés</string>
+    <string name="as_the_crow_flies">%1$s à vol d\'oiseau</string>
+    <string name="no_webcam_yet">Pas encore de webcam</string>
+    <string name="local_forecast">Bulletin local : %1$s</string>
+    <string name="resort_photo_credit">Photo : %1$s, %2$s</string>
+    <string name="view_on_commons">Voir sur Wikimedia Commons</string>
+    <string name="view_licence">Voir la licence</string>
 </resources>

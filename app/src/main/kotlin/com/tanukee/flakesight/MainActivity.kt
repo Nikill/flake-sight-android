@@ -103,6 +103,8 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import java.util.Locale
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
@@ -505,6 +507,15 @@ fun ResortListScreen(
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
                 )
             }
+            if (resorts.isNotEmpty()) {
+                // What orders the list, so a figure on the right never reads as something else (iOS #135).
+                Text(
+                    sortHeading(sortOrder),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                )
+            }
             ResortRows(resorts, favorites, favoritesOnTop, onSelect, onToggleFavorite, sortOrder, sortLocation, snowTotals, snowDepthReport, selectedResortID)
         }
     }
@@ -581,6 +592,27 @@ private fun sortOrderLabel(order: ResortSortOrder) = when (order) {
     ResortSortOrder.FORECAST_SNOW -> R.string.sort_snow_forecast
     ResortSortOrder.RECENT_SNOW -> R.string.sort_recent_snow
 }
+
+/** "Sorted by name", "Sorted by snow expected over the next 5 days": port of `ResortSortOrder.heading`. */
+@Composable
+private fun sortHeading(order: ResortSortOrder) = when (order) {
+    ResortSortOrder.NAME -> stringResource(R.string.sorted_by_name)
+    ResortSortOrder.DISTANCE -> stringResource(R.string.sorted_by_distance)
+    ResortSortOrder.FORECAST_SNOW -> stringResource(R.string.sorted_by_snow_forecast, SnowTotals.Kind.FORECAST.dayCount)
+    ResortSortOrder.RECENT_SNOW -> stringResource(R.string.sorted_by_recent_snow, SnowTotals.Kind.RECENT.dayCount)
+}
+
+/** The word under a row's snow figure, so "18 cm" never reads as a distance: port of `ResortSortOrder.figureCaption`. */
+@Composable
+private fun figureCaption(order: ResortSortOrder) = when (order) {
+    ResortSortOrder.NAME, ResortSortOrder.DISTANCE -> null
+    ResortSortOrder.FORECAST_SNOW -> stringResource(R.string.figure_expected)
+    ResortSortOrder.RECENT_SNOW -> stringResource(R.string.figure_fallen)
+}
+
+/** "Switzerland", "Suisse": the country of a resort, in the user's language. */
+internal fun countryName(resort: Resort, locale: Locale): String =
+    Locale.Builder().setRegion(resort.country).build().getDisplayCountry(locale).ifEmpty { resort.country }
 
 /** "24 cm in the last 7 days" or "12 cm expected in the next 5 days", read in place of a row's figure. */
 @Composable
@@ -689,14 +721,24 @@ private fun ResortRows(
                                 snowTotals?.centimetres(kind, resort.id)?.let { cm ->
                                     val amount = centimetres(cm, locale)
                                     val sentence = snowSentence(kind, amount)
-                                    Text(amount, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { contentDescription = sentence })
+                                    val caption = figureCaption(sortOrder)
+                                    Column(
+                                        horizontalAlignment = Alignment.End,
+                                        modifier = Modifier.clearAndSetSemantics { contentDescription = sentence },
+                                    ) {
+                                        Text(amount, fontWeight = FontWeight.SemiBold)
+                                        if (caption != null) Text(caption, style = MaterialTheme.typography.labelSmall)
+                                    }
                                 }
                             } else if (sortLocation != null) {
-                                Text(roadDistance(resort.distanceFrom(sortLocation), locale), fontWeight = FontWeight.SemiBold)
+                                val distance = roadDistance(resort.distanceFrom(sortLocation), locale)
+                                val spoken = stringResource(R.string.as_the_crow_flies, distance)
+                                Text(distance, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { contentDescription = spoken })
                             } else {
                                 Text(
                                     if (resort.webcams.isEmpty()) {
-                                        stringResource(R.string.forecast_only)
+                                        // "Switzerland" rather than "0 webcams" (iOS #136).
+                                        countryName(resort, locale)
                                     } else {
                                         pluralStringResource(R.plurals.webcam_count, resort.webcams.size, resort.webcams.size)
                                     },

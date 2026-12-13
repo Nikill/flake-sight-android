@@ -76,6 +76,7 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 import com.tanukee.flakesight.core.Coordinate
 import com.tanukee.flakesight.core.ForecastService
 import com.tanukee.flakesight.core.nearest
+import com.tanukee.flakesight.core.onHomeContinent
 import com.tanukee.flakesight.core.Resort
 import com.tanukee.flakesight.core.SnowBand
 import com.tanukee.flakesight.core.SnowTotals
@@ -206,8 +207,12 @@ private fun SnowMap(
     userLocation: Coordinate?,
     contentPadding: PaddingValues,
 ) {
-    val bounds = remember(resorts) {
-        LatLngBounds.builder().apply { resorts.forEach { include(LatLng(it.latitude, it.longitude)) } }.build()
+    // Before the user is located, the resorts of their continent: framing them all would show an ocean (iOS #136).
+    val regionCode = LocalConfiguration.current.locales[0].country.ifEmpty { null }
+    val bounds = remember(resorts, regionCode) {
+        LatLngBounds.builder().apply {
+            resorts.onHomeContinent(regionCode).forEach { include(LatLng(it.latitude, it.longitude)) }
+        }.build()
     }
     // Centred on the catalogue straight away, then fitted to it, or to the user and the
     // nearest resorts, once the map knows its size; the camera then stays where the user leaves it.
@@ -421,7 +426,8 @@ private fun ResortMapCard(
                 Column(Modifier.weight(1f)) {
                     Text(resort.name, style = MaterialTheme.typography.titleMedium)
                     val webcams = if (resort.webcams.isEmpty()) {
-                        stringResource(R.string.forecast_only)
+                        // "Valais · Switzerland" rather than "0 webcams" (iOS #136).
+                        countryName(resort, LocalConfiguration.current.locales[0])
                     } else {
                         pluralStringResource(R.plurals.webcam_count, resort.webcams.size, resort.webcams.size)
                     }

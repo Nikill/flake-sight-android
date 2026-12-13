@@ -95,7 +95,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -161,6 +160,9 @@ fun ResortScreen(
 
     val webcams = orderedWebcams.featuring(featuredWebcamID)
     val hero = webcams.firstOrNull()
+    // Without a webcam, a freely licensed photo takes the image's place (decision D28).
+    val photo = if (hero == null) resort.photo else null
+    val hasImageOnTop = hero != null || photo != null
     val gridState = rememberLazyGridState()
     // The bar stays clear over the image, and takes the page's colour and the name once it scrolls away.
     val isHeroGone by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
@@ -184,9 +186,9 @@ fun ResortScreen(
         }
     }
     Scaffold(
-        modifier = if (hero == null) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier,
+        modifier = if (!hasImageOnTop) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier,
         topBar = {
-            if (hero != null) {
+            if (hasImageOnTop) {
                 val onImage = !isHeroGone
                 // Fades between the clear bar and the page's, as the iOS navigation bar does.
                 val container by animateColorAsState(if (onImage) Color.Transparent else MaterialTheme.colorScheme.surface, label = "bar")
@@ -217,10 +219,10 @@ fun ResortScreen(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(320.dp),
             state = gridState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = if (hero == null) 16.dp else 0.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = if (hasImageOnTop) 0.dp else 16.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = if (hero == null) Modifier.padding(padding) else Modifier.padding(bottom = padding.calculateBottomPadding()),
+            modifier = if (hasImageOnTop) Modifier.padding(bottom = padding.calculateBottomPadding()) else Modifier.padding(padding),
         ) {
             if (hero != null) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "hero") {
@@ -229,10 +231,12 @@ fun ResortScreen(
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { ResortHeader(resort, favorite, onSetDefault, snowDepth, onOpenForecast) }
-            if (resort.webcams.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { NoWebcams() }
+            if (photo != null) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "photo") {
+                    ResortPhotoHero(resort, photo, Modifier.fullBleed(16.dp))
+                }
             }
+            item(span = { GridItemSpan(maxLineSpan) }) { ResortHeader(resort, favorite, onSetDefault, snowDepth, onOpenForecast) }
             items(webcams.drop(1), key = { it.id }) { webcam ->
                 FeaturableWebcam(webcam, featuredWebcamID, onFeatureWebcam, onSelectWebcam, Modifier.animateItem()) { modifier ->
                     WebcamCard(webcam, resort, cards[webcam.id] ?: ImageState(), webcam.id == featuredWebcamID, modifier)
@@ -363,9 +367,12 @@ internal suspend fun loadImage(
 }
 
 /** Decodes straight to display size: a full panorama decoded as-is costs tens of MB. */
-internal suspend fun decode(snapshot: WebcamSnapshot, maxPixelSize: Int): Bitmap? = withContext(Dispatchers.Default) {
+internal suspend fun decode(snapshot: WebcamSnapshot, maxPixelSize: Int): Bitmap? = decodeBytes(snapshot.imageData, maxPixelSize)
+
+/** Decodes [bytes] with their longest side at most [maxPixelSize]; `null` when they are not an image. */
+internal suspend fun decodeBytes(bytes: ByteArray, maxPixelSize: Int): Bitmap? = withContext(Dispatchers.Default) {
     runCatching {
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(snapshot.imageData))) { decoder, info, _ ->
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
             val scale = maxPixelSize.toFloat() / max(info.size.width, info.size.height)
             if (scale < 1) decoder.setTargetSize((info.size.width * scale).roundToInt(), (info.size.height * scale).roundToInt())
         }
@@ -380,10 +387,13 @@ private fun ResortHeader(
     snowDepth: SnowDepthReading?,
     onOpenForecast: (() -> Unit)?,
 ) {
-    val country = Locale.Builder().setRegion(resort.country).build().displayCountry
+    val country = countryName(resort, LocalConfiguration.current.locales[0])
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("${resort.region} · $country", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (resort.webcams.isNotEmpty()) {
+        if (resort.webcams.isEmpty()) {
+            // A line rather than an empty block: the forecast is the page (iOS #136).
+            Text(stringResource(R.string.no_webcam_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
             Text(
                 pluralStringResource(R.plurals.webcam_count, resort.webcams.size, resort.webcams.size),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -421,6 +431,12 @@ private fun ResortHeader(
         }
         Spacer(Modifier.height(4.dp))
         ForecastStrip(resort, showModelSnowDepth = snowDepth == null, onOpenAdvanced = onOpenForecast)
+        // Links only: these bulletins may not be reproduced (decision D31, iOS #152).
+        resort.localForecasts?.forEach { forecast ->
+            TextButton(onClick = { uriHandler.openUri(forecast.url) }, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.local_forecast, forecast.name))
+            }
+        }
         // Only resorts inside a bulletin massif have these: the Jura, the Vosges and the Massif Central do not.
         if (snowDepth != null) {
             Spacer(Modifier.height(8.dp))
@@ -446,22 +462,6 @@ private fun seasonSummary(resort: Resort): String? {
         is ResortSeason.Phase.Upcoming -> stringResource(R.string.season_opening_planned, day(phase.opening))
         is ResortSeason.Phase.Running -> phase.closing?.let { stringResource(R.string.season_planned_until, day(it)) }
         is ResortSeason.Phase.Ended -> stringResource(R.string.season_ended, day(phase.closing))
-    }
-}
-
-@Composable
-private fun NoWebcams() {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-    ) {
-        Text(stringResource(R.string.no_webcams), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(R.string.no_webcams_description),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

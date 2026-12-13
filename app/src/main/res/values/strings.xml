@@ -6,7 +6,6 @@
         <item quantity="one">%d webcam</item>
         <item quantity="other">%d webcams</item>
     </plurals>
-    <string name="forecast_only">Forecast only</string>
 
     <!-- Resort list -->
     <string name="search_prompt">Resort, region or webcam</string>
@@ -51,12 +50,10 @@
     <!-- Resort screen -->
     <string name="back">Back</string>
     <string name="website">Website</string>
-    <string name="no_webcams">No webcams</string>
     <!-- The season dates the resort announced; %1$s is a day, "12 December". Planned, never open: the app cannot follow a postponed opening. -->
     <string name="season_opening_planned">Opening planned on %1$s</string>
     <string name="season_planned_until">Season planned until %1$s</string>
     <string name="season_ended">Season ended on %1$s</string>
-    <string name="no_webcams_description">This resort does not publish a webcam Flake Sight can show yet.</string>
 
     <!-- Favourites -->
     <string name="add_to_favourites">Add to Favourites</string>
@@ -352,4 +349,18 @@
     <string name="error_bad_status_code">The webcam server responded with an error (%1$d).</string>
     <string name="error_not_an_image">The webcam server did not return an image.</string>
     <string name="error_unreachable">The webcam server could not be reached.</string>
+    <string name="depth_summit">Summit %1$s</string>
+    <string name="depth_base">Base %1$s</string>
+    <string name="sorted_by_name">Sorted by name</string>
+    <string name="sorted_by_distance">Sorted by distance as the crow flies</string>
+    <string name="sorted_by_snow_forecast">Sorted by snow expected over the next %1$d days</string>
+    <string name="sorted_by_recent_snow">Sorted by snow fallen over the last %1$d days</string>
+    <string name="figure_expected">expected</string>
+    <string name="figure_fallen">fallen</string>
+    <string name="as_the_crow_flies">%1$s as the crow flies</string>
+    <string name="no_webcam_yet">No webcam yet</string>
+    <string name="local_forecast">Local forecast: %1$s</string>
+    <string name="resort_photo_credit">Photo: %1$s, %2$s</string>
+    <string name="view_on_commons">View on Wikimedia Commons</string>
+    <string name="view_licence">View Licence</string>
 </resources>
