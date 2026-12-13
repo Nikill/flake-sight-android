@@ -39,12 +39,15 @@ class ForecastService(
     private val http: HttpClient = UrlConnectionHttpClient,
     /** The forecast endpoint. Tests point it at a stub; a paid plan would use its customer host. */
     private val baseURL: String = DEFAULT_BASE_URL,
+    /** The historical forecast endpoint, likewise. */
+    private val historicalBaseURL: String = DEFAULT_HISTORICAL_BASE_URL,
     private val now: () -> Instant = Instant::now,
 ) {
     private val lock = Any()
     private val cache = mutableMapOf<String, ResortForecast>()
     private val detailedCache = mutableMapOf<String, DetailedForecast>()
     private val modelCache = mutableMapOf<String, ModelSnowfall>()
+    private val pastSnowfallCache = mutableMapOf<String, PastSnowfall>()
 
     /** Requests under way, so concurrent callers for one resort share a request. */
     private val inFlight = mutableMapOf<String, Deferred<ResortForecast>>()
@@ -75,6 +78,27 @@ class ForecastService(
         val models = modelSnowfall(load(modelSnowfallRequestURL(resort, baseURL)), resort, now())
         synchronized(lock) { modelCache[resort.id] = models }
         return models
+    }
+
+    /** The snow fallen since today's request, until midnight in the resort: past days do not change during the day. */
+    fun cachedPastSnowfall(resort: Resort): PastSnowfall? =
+        synchronized(lock) { pastSnowfallCache[resort.id] }?.takeIf {
+            it.fetchedAt.atZone(resort.timeZone).toLocalDate() == now().atZone(resort.timeZone).toLocalDate()
+        }
+
+    /**
+     * The snow fallen each day at the resort's levels over the last month and the
+     * season so far, in one request to the historical forecast, from memory the
+     * rest of the day. Only the advanced weather screen asks for it, when the user
+     * picks a longer period, so callers are not coalesced.
+     */
+    suspend fun pastSnowfall(resort: Resort): PastSnowfall {
+        cachedPastSnowfall(resort)?.let { return it }
+        val fetchedAt = now()
+        val days = SnowfallPeriod.pastSnowfallDays(fetchedAt, resort.timeZone) ?: throw ForecastError.MalformedResponse()
+        val past = pastSnowfall(load(pastSnowfallRequestURL(resort, days, historicalBaseURL)), resort, fetchedAt)
+        synchronized(lock) { pastSnowfallCache[resort.id] = past }
+        return past
     }
 
     suspend fun detailedForecast(resort: Resort): DetailedForecast {
@@ -169,6 +193,9 @@ class ForecastService(
         val MINIMUM_REFRESH_INTERVAL: Duration = Duration.ofMinutes(30)
         const val DEFAULT_BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
+        /** The same forecasts kept day after day, for the snow fallen since 1 November: the forecast endpoint only reaches 92 days back. */
+        const val DEFAULT_HISTORICAL_BASE_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
+
         /** Where the required "Weather data by Open-Meteo" credit links to. */
         const val ATTRIBUTION_URL = "https://open-meteo.com"
         const val DAY_COUNT = 5
@@ -230,6 +257,61 @@ class ForecastService(
             return ModelSnowfall(resort.id, forecasts, fetchedAt)
         }
 
+        /**
+         * The daily snowfall and the hourly snow depth at every level over [days],
+         * from the historical forecast: `start_date` and `end_date` instead of
+         * `past_days`, which stops at 92. Open-Meteo has no daily snow depth, so
+         * the hours are averaged into days here.
+         */
+        fun pastSnowfallRequestURL(resort: Resort, days: ClosedRange<LocalDate>, baseURL: String): String =
+            url(
+                baseURL,
+                locationItems(resort) + listOf(
+                    "daily" to "snowfall_sum",
+                    "hourly" to "snow_depth",
+                    "start_date" to days.start.toString(),
+                    "end_date" to days.endInclusive.toString(),
+                    "timezone" to resort.timeZoneIdentifier,
+                ),
+            )
+
+        /**
+         * Parses the historical answer: one location per level, every level with
+         * the same days. A day without a figure counts as no snow. Each day's snow
+         * depth is the mean of its hours that have one, in centimetres; a day
+         * without any, or an answer without the hourly series, leaves it unknown
+         * and never fails the snowfall.
+         */
+        fun pastSnowfall(data: ByteArray, resort: Resort, fetchedAt: Instant): PastSnowfall {
+            val locations = decodeLocations(data, PastLocation.serializer())
+            val levels = resort.forecastLevels
+            if (locations.size != levels.size) throw ForecastError.MalformedResponse()
+            val pastLevels = levels.zip(locations) { level, location ->
+                val daily = location.daily
+                if (daily.time.isEmpty() || daily.snowfallSum.size != daily.time.size) throw ForecastError.MalformedResponse()
+                val depths = dailySnowDepths(location.hourly)
+                val days = daily.time.zip(daily.snowfallSum) { time, snowfall ->
+                    val date = runCatching { LocalDate.parse(time) }.getOrElse { throw ForecastError.MalformedResponse() }
+                    PastSnowfall.Day(date, snowfall ?: 0.0, depths[time])
+                }
+                PastSnowfall.Level(level, days)
+            }
+            return PastSnowfall(resort.id, pastLevels, fetchedAt)
+        }
+
+        /** The mean snow depth of each day's hours, in centimetres, keyed by the day as Open-Meteo writes it. Open-Meteo gives metres. */
+        internal fun dailySnowDepths(hourly: PastHourly?): Map<String, Double> {
+            if (hourly == null || hourly.time.size != hourly.snowDepth.size) return emptyMap()
+            val sums = mutableMapOf<String, Pair<Double, Int>>()
+            hourly.time.zip(hourly.snowDepth).forEach { (time, depth) ->
+                if (depth == null) return@forEach
+                val day = time.substringBefore('T')
+                val (total, count) = sums[day] ?: (0.0 to 0)
+                sums[day] = (total + kotlin.math.max(0.0, depth) * 100) to (count + 1)
+            }
+            return sums.mapValues { (_, sum) -> sum.first / sum.second }
+        }
+
         /** The `hourly` series asked for, in the order of [Hourly]. */
         private const val HOURLY_VARIABLES = "snowfall,rain,freezing_level_height,wind_gusts_10m,cloud_cover,visibility,snow_depth,weather_code,temperature_2m"
 
@@ -240,13 +322,7 @@ class ForecastService(
             pastDays: Int = 0,
             models: List<String> = emptyList(),
         ): String {
-            val levels = resort.forecastLevels
-            fun repeated(value: Double) = List(levels.size) { value.toString() }.joinToString(",")
-            val altitudes = levels.mapNotNull { it.altitude }
-            val items = listOfNotNull(
-                "latitude" to repeated(resort.latitude),
-                "longitude" to repeated(resort.longitude),
-                altitudes.takeIf { it.size == levels.size }?.let { "elevation" to it.joinToString(",") },
+            val items = locationItems(resort) + listOfNotNull(
                 series,
                 models.takeIf { it.isNotEmpty() }?.let { "models" to it.joinToString(",") },
                 pastDays.takeIf { it > 0 }?.let { "past_days" to it.toString() },
@@ -254,6 +330,18 @@ class ForecastService(
                 "timezone" to resort.timeZoneIdentifier,
             )
             return url(baseURL, items)
+        }
+
+        /** The coordinates repeated once per level, and the altitudes as `elevation` when every level has one. */
+        private fun locationItems(resort: Resort): List<Pair<String, String>> {
+            val levels = resort.forecastLevels
+            fun repeated(value: Double) = List(levels.size) { value.toString() }.joinToString(",")
+            val altitudes = levels.mapNotNull { it.altitude }
+            return listOfNotNull(
+                "latitude" to repeated(resort.latitude),
+                "longitude" to repeated(resort.longitude),
+                altitudes.takeIf { it.size == levels.size }?.let { "elevation" to it.joinToString(",") },
+            )
         }
 
         /** Parses the hourly answer the same way: one location per level, every series as long as the hours. */
@@ -312,6 +400,8 @@ class ForecastService(
                 "longitude" to resorts.joinToString(",") { it.longitude.toString() },
                 altitudes.takeIf { it.size == resorts.size }?.let { "elevation" to it.joinToString(",") },
                 "daily" to "snowfall_sum",
+                // The sky now for the map's Weather Now layer, at no extra request.
+                "current" to "weather_code,is_day",
                 "past_days" to SNOW_RANKING_PAST_DAYS.toString(),
                 "forecast_days" to DAY_COUNT.toString(),
                 "timezone" to resorts.joinToString(",") { it.timeZoneIdentifier },
@@ -319,7 +409,11 @@ class ForecastService(
             return url(baseURL, items)
         }
 
-        /** Parses a snow-totals answer: one location per resort, in order, each with the past days then the forecast days. */
+        /**
+         * Parses a snow-totals answer: one location per resort, in order, each with
+         * the past days then the forecast days. A missing or empty `current` block
+         * leaves that resort's sky unknown, never its totals.
+         */
         fun snowTotalsEntries(data: ByteArray, resorts: List<Resort>): Map<String, SnowTotals.Entry> {
             val locations = decodeLocations(data, SnowLocation.serializer())
             if (locations.size != resorts.size) throw ForecastError.MalformedResponse()
@@ -331,6 +425,7 @@ class ForecastService(
                 resort.id to SnowTotals.Entry(
                     recent = snowfall.take(SNOW_RANKING_PAST_DAYS).sum(),
                     forecast = snowfall.drop(SNOW_RANKING_PAST_DAYS).sum(),
+                    current = CurrentWeather.of(location.current?.weatherCode, location.current?.isDay),
                 )
             }.toMap()
         }
@@ -410,10 +505,25 @@ class ForecastService(
     )
 
     @Serializable
-    private class SnowLocation(val daily: SnowDaily)
+    private class SnowLocation(val daily: SnowDaily, val current: SnowCurrent? = null)
+
+    /** Missing or empty, it leaves the sky unknown, never the totals. */
+    @Serializable
+    private class SnowCurrent(
+        @SerialName("weather_code") val weatherCode: Int? = null,
+        /** 1 by day, 0 by night. */
+        @SerialName("is_day") val isDay: Int? = null,
+    )
 
     @Serializable
     private class SnowDaily(val time: List<String>, @SerialName("snowfall_sum") val snowfallSum: List<Double?>)
+
+    @Serializable
+    private class PastLocation(val daily: SnowDaily, val hourly: PastHourly? = null)
+
+    /** The hourly snow depth of the historical answer, in metres. */
+    @Serializable
+    internal class PastHourly(val time: List<String>, @SerialName("snow_depth") val snowDepth: List<Double?>)
 
     @Serializable
     private class OpenMeteoFailure(val error: Boolean, val reason: String)

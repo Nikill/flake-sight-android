@@ -354,4 +354,64 @@ class ForecastServiceTests {
         assertEquals("other", second.resortID)
         assertEquals(listOf<ForecastLevel>(ForecastLevel.ResortCentre), second.levels.map { it.level })
     }
+
+    // Past snowfall
+
+    /** 1 November 2026 to Thursday 14 January 2027: what the historical request covers on Friday 15 January. */
+    private val seasonDays = LocalDate.of(2026, 11, 1)..LocalDate.of(2027, 1, 14)
+
+    /** Those 75 days, [snow] centimetres each, the last one [last]. */
+    private fun pastLocation(snow: String = "2", last: String = "null", dayCount: Int = 75): String {
+        val times = (0 until dayCount).joinToString(", ") { "\"${seasonDays.start.plusDays(it.toLong())}\"" }
+        val amounts = (List(dayCount - 1) { snow } + last).joinToString(", ")
+        return """{"latitude": 45.76, "longitude": 6.59, "daily": {"time": [$times], "snowfall_sum": [$amounts]}}"""
+    }
+
+    @Test
+    fun thePastSnowfallRequestAsksTheHistoricalForecastForEachDay() {
+        assertEquals(
+            "$BASE?latitude=45.76,45.76&longitude=6.59,6.59&elevation=2700,1650&daily=snowfall_sum&hourly=snow_depth&start_date=2026-11-01&end_date=2027-01-14&timezone=Europe/Paris",
+            ForecastService.pastSnowfallRequestURL(resort(), seasonDays, BASE),
+        )
+    }
+
+    @Test
+    fun pastDaysBecomeEachLevelsSnowfall() {
+        val data = "[${pastLocation()}, ${pastLocation(snow = "0.5", last = "1")}]".encodeToByteArray()
+        val past = ForecastService.pastSnowfall(data, resort(), now)
+        assertEquals(listOf(ForecastLevel.Summit(2700), ForecastLevel.Village(1650)), past.levels.map { it.level })
+        assertEquals(75, past.levels[0].days.size)
+        assertEquals(seasonDays.start, past.levels[0].days.first().date)
+        assertEquals(seasonDays.endInclusive, past.levels[0].days.last().date)
+        // A day without a figure counts as no snow.
+        assertEquals(0.0, past.levels[0].days.last().snowfall)
+        assertEquals(38.0, past.total(SnowfallPeriod.SEASON, past.levels[1], now, resort().timeZone))
+    }
+
+    @Test
+    fun raggedPastSnowfallIsRejected() {
+        val ragged = """{"daily": {"time": ["2027-01-13", "2027-01-14"], "snowfall_sum": [1]}}"""
+        assertFailsWith<ForecastError.MalformedResponse> { ForecastService.pastSnowfall(ragged.encodeToByteArray(), resort(village = null), now) }
+        assertFailsWith<ForecastError.MalformedResponse> { ForecastService.pastSnowfall(pastLocation().encodeToByteArray(), resort(), now) }
+    }
+
+    @Test
+    fun pastSnowfallIsFetchedOnceADay() = runBlocking {
+        val historical = "stub://forecast-past.test/historical/v1/forecast"
+        val url = ForecastService.pastSnowfallRequestURL(resort(), seasonDays, historical)
+        val http = StubHttpClient(mapOf(url to response("[${pastLocation()}, ${pastLocation()}]")))
+        val service = ForecastService(http, BASE, historical) { clock.now }
+
+        assertNull(service.cachedPastSnowfall(resort()))
+        val first = service.pastSnowfall(resort())
+        // Hours later the past days have not changed.
+        clock.advance(Duration.ofHours(12))
+        assertEquals(first, service.cachedPastSnowfall(resort()))
+        service.pastSnowfall(resort())
+        assertEquals(1, http.requestCount(url))
+
+        // After midnight in the resort, yesterday is missing.
+        clock.advance(Duration.ofHours(3))
+        assertNull(service.cachedPastSnowfall(resort()))
+    }
 }

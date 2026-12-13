@@ -45,11 +45,50 @@ class SnowBandTests {
         assertTrue(SnowBand.NONE < SnowBand.DEEP)
     }
 
-    /** "0", "1-9", "10-29", "30-49", "50+" and "Under 1 cm" ... "50 cm or more" in the app. */
+    /**
+     * "0", "1-9", "10-29", "30-49", "50+" and "Under 1 cm" ... "50 cm or more" in the app;
+     * "0", "1-49", "50-99", "100-199", "200+" on the depth scale. `titlesReadInEnglish` is the app's strings.
+     */
     @Test
     fun shortTitlesCoverEveryWholeCentimetre() {
-        assertEquals(listOf(0, 1, 10, 30, 50), SnowBand.entries.map { it.lowerBound })
-        assertEquals(listOf(0, 9, 29, 49, null), SnowBand.entries.map { it.upperBound })
+        assertEquals(listOf(0, 1, 10, 30, 50), SnowBand.entries.map { it.lowerBound() })
+        assertEquals(listOf(0, 9, 29, 49, null), SnowBand.entries.map { it.upperBound() })
+        assertEquals(listOf(0, 1, 50, 100, 200), SnowBand.entries.map { it.lowerBound(SnowBand.Scale.DEPTH) })
+        assertEquals(listOf(0, 49, 99, 199, null), SnowBand.entries.map { it.upperBound(SnowBand.Scale.DEPTH) })
+    }
+
+    // Depth scale
+
+    @ParameterizedTest
+    @CsvSource("0.0, NONE", "5, LIGHT", "45, LIGHT", "50, MODERATE", "95, MODERATE", "100, HEAVY", "195, HEAVY", "200, DEEP", "400, DEEP")
+    fun depthStepsRunToMetres(centimetres: Double, band: SnowBand) {
+        assertEquals(band, SnowBand.of(centimetres, SnowBand.Scale.DEPTH))
+    }
+
+    // Map layers
+
+    /** Stored by the map: the raw values must not change, and the two totals keep those [SnowTotals.Kind] stored before. */
+    @Test
+    fun layerRawValuesAreStableAndReadTheStoredTotals() {
+        assertEquals(listOf("forecast", "recent", "depth", "weather"), SnowMapLayer.entries.map { it.rawValue })
+        for (kind in SnowTotals.Kind.entries) assertEquals(kind, SnowMapLayer.fromRawValue(kind.rawValue)?.totalsKind)
+        assertNull(SnowMapLayer.DEPTH.totalsKind)
+        assertNull(SnowMapLayer.WEATHER.totalsKind)
+    }
+
+    /** The weather rides on the totals request; only the depth comes from the bulletin. */
+    @Test
+    fun everyLayerButTheDepthReadsTheTotals() {
+        assertEquals(listOf(SnowMapLayer.FORECAST, SnowMapLayer.RECENT, SnowMapLayer.WEATHER), SnowMapLayer.entries.filter { it.readsSnowTotals })
+    }
+
+    /** The legend descriptions ("Next 5 days", "Off-piste, at the summit") are the app's strings. */
+    @Test
+    fun layersPickTheirScaleAndLegend() {
+        assertEquals(SnowBand.Scale.FALL, SnowMapLayer.FORECAST.scale)
+        assertEquals(SnowBand.Scale.FALL, SnowMapLayer.RECENT.scale)
+        assertEquals(SnowBand.Scale.DEPTH, SnowMapLayer.DEPTH.scale)
+        assertNull(SnowMapLayer.WEATHER.scale)
     }
 
     // Totals

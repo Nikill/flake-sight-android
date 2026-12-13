@@ -354,6 +354,12 @@ data class SnowDepthReading(
     /** The highest level read, usually the summit. */
     val top: Level? get() = levels.firstOrNull()
 
+    /** The step of the map's depth scale at the top level. */
+    val mapBand: SnowBand? get() = top?.let { SnowBand.of(it.depth.centimetres.toDouble(), SnowBand.Scale.DEPTH) }
+
+    /** The map pin's figure at the top level ("120 cm" or "130+ cm" in the app); `null` with no snow, so the pin is a grey dot. */
+    val mapDepth: Depth? get() = top?.depth?.takeIf { it.centimetres > 0 }
+
     /** The change at the top level over the history, in centimetres, and the days it covers. */
     fun change(): Pair<Int, Int>? = top?.level?.altitude?.let { bulletin?.change(it) }
 
