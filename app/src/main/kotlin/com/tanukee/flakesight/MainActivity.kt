@@ -85,6 +85,7 @@ import com.tanukee.flakesight.core.FavoriteResort
 import com.tanukee.flakesight.core.FavoritesStore
 import com.tanukee.flakesight.core.Resort
 import com.tanukee.flakesight.core.ResortRepository
+import com.tanukee.flakesight.core.matching
 import com.tanukee.flakesight.core.ResortSortOrder
 import com.tanukee.flakesight.core.SnowDepthReport
 import com.tanukee.flakesight.core.SnowDepthStore
@@ -268,7 +269,7 @@ fun ResortBrowser(
     // The repository changes when content is withdrawn or comes back.
     val visibleResorts = remember(repository, favorites, favoritesOnTop, sortOrder, sortLocation, snowTotals, searchText) {
         repository.sortedResorts(sortOrder, favorites.map { it.resortID }, favoritesOnTop, sortLocation, snowTotals)
-            .filter { it.matches(searchText) }
+            .matching(searchText)
     }
     // A change that could not be saved is said, not silently dropped (`FavoritesSaveFailure` on iOS).
     var saveFailure by remember { mutableStateOf<String?>(null) }

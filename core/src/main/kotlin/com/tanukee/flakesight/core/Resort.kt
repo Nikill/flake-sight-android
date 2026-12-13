@@ -67,15 +67,16 @@ data class Resort(
         get() = runCatching { ZoneId.of(timeZoneIdentifier) }.getOrDefault(ZoneId.systemDefault())
 
     /**
-     * Case- and diacritic-insensitive match on the resort's names, region and,
-     * optionally, webcam names, so "bisanne" finds Les Saisies.
+     * Whether the search finds the resort by its names, region or (optionally)
+     * webcam names, ignoring case, accents, spaces and punctuation, so "bisanne"
+     * finds Les Saisies and "Val meinier" Valmeinier. Typos are left to
+     * [matching] on the whole catalogue, which only allows them when nothing
+     * matches as typed.
      */
     fun matches(searchText: String, includingWebcams: Boolean = true): Boolean {
-        val query = searchText.trim()
-        if (query.isEmpty()) return true
-        val fields = listOf(name, region) + alternateNames.orEmpty() +
-            (if (includingWebcams) webcams.map { it.name } else emptyList())
-        return fields.any { it.searchContains(query) }
+        val query = SearchText(searchText)
+        if (query.isEmpty) return true
+        return ResortSearch.rank(this, query, includingWebcams, allowingTypos = false) != null
     }
 
     /** Straight-line distance in metres from a point to the resort centre. */
