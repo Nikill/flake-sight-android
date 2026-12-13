@@ -136,6 +136,8 @@ fun AboutScreen(repository: ResortRepository, onClose: () -> Unit) {
             Footnote(stringResource(R.string.open_meteo_licence))
             CreditRow(stringResource(R.string.snow_depth), "Météo-France") { uriHandler.openUri(SnowDepthReport.ATTRIBUTION_URL) }
             Footnote(stringResource(R.string.bulletin_licence))
+            CreditRow(stringResource(R.string.resort_photos), "Wikimedia Commons") { uriHandler.openUri("https://commons.wikimedia.org") }
+            Footnote(stringResource(R.string.resort_photos_credit))
         }
     }
 }
@@ -250,6 +252,7 @@ private fun PrivacyPolicyScreen(webcamCredits: String, onBack: () -> Unit) {
             Text(stringResource(R.string.privacy_webcams, webcamCredits))
             Text(stringResource(R.string.privacy_weather))
             Text(stringResource(R.string.privacy_map))
+            Text(stringResource(R.string.privacy_photos))
             Text(stringResource(R.string.privacy_tanukee))
             Text(stringResource(R.string.privacy_storage))
             Text(stringResource(R.string.privacy_questions, SUPPORT_EMAIL))

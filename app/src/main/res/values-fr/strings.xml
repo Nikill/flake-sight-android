@@ -246,7 +246,7 @@
     <string name="privacy_tanukee">À chaque ouverture, l\'app télécharge depuis tanukee.com, le site du développeur, trois courts fichiers : les stations ajoutées depuis la sortie de cette version, la liste des webcams qui ne sont plus affichées, et les hauteurs de neige des bulletins d\'avalanche de Météo-France. Les requêtes ne contiennent rien sur vous. Comme pour tout site web, l\'hébergeur de tanukee.com peut voir votre adresse IP et l\'heure de votre requête, et le développeur ne les utilise pas.</string>
     <string name="privacy_storage">Les images téléchargées sont mises en cache sur votre appareil pour limiter le trafic réseau. La dernière image affichée par le widget, et les images des webcams de vos stations favorites prises vers 16:00, sont conservées dans le stockage de l\'app pour pouvoir être affichées plus tard. Toutes sont supprimées lorsque vous supprimez l\'app.</string>
     <string name="privacy_questions">Les questions sur cette politique peuvent être envoyées à %1$s.</string>
-    <string name="privacy_last_updated">Dernière mise à jour : 25 novembre 2026</string>
+    <string name="privacy_last_updated">Dernière mise à jour : 13 décembre 2026</string>
     <string name="privacy_online">La lire sur tanukee.com</string>
 
     <string name="error_no_snapshot">Aucune image n\'est disponible pour cette webcam.</string>
@@ -269,4 +269,7 @@
     <string name="resort_photo_credit">Photo : %1$s, %2$s</string>
     <string name="view_on_commons">Voir sur Wikimedia Commons</string>
     <string name="view_licence">Voir la licence</string>
+    <string name="resort_photos">Photos des stations</string>
+    <string name="resort_photos_credit">Les stations sans webcam affichent une photo de Wikimedia Commons sous licence libre, créditée de son auteur et de sa licence sur la fiche de la station.</string>
+    <string name="privacy_photos">Les photos des stations sans webcam sont téléchargées depuis Wikimedia Commons (upload.wikimedia.org). Comme les fournisseurs de webcams, la Wikimedia Foundation peut voir votre adresse IP et l\'heure de votre requête, et sa propre politique de confidentialité s\'applique à ces données.</string>
 </resources>

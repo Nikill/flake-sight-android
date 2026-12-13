@@ -337,7 +337,7 @@
     <string name="privacy_storage">Downloaded images are cached on your device to limit network traffic. The last image shown by the widget, and the images of your favourite resorts\' webcams taken around 16:00, are kept in the app\'s storage so they can still be shown later. All are removed when you delete the app.</string>
     <!-- %1$s is the support email address. -->
     <string name="privacy_questions">Questions about this policy can be sent to %1$s.</string>
-    <string name="privacy_last_updated">Last updated: 25 November 2026</string>
+    <string name="privacy_last_updated">Last updated: 13 December 2026</string>
     <!-- Opens the same policy on tanukee.com. -->
     <string name="privacy_online">Read it on tanukee.com</string>
 
@@ -363,4 +363,7 @@
     <string name="resort_photo_credit">Photo: %1$s, %2$s</string>
     <string name="view_on_commons">View on Wikimedia Commons</string>
     <string name="view_licence">View Licence</string>
+    <string name="resort_photos">Resort photos</string>
+    <string name="resort_photos_credit">Resorts without a webcam show a photo from Wikimedia Commons under a free licence, credited with its author and licence on the resort\'s screen.</string>
+    <string name="privacy_photos">Photos of resorts without a webcam are downloaded from Wikimedia Commons (upload.wikimedia.org). Like the webcam providers, the Wikimedia Foundation can see your IP address and the time of your request, and its own privacy policy applies to that data.</string>
 </resources>
