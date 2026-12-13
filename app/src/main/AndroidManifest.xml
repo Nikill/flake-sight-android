@@ -19,7 +19,29 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop" />
+            android:launchMode="singleTop">
+            <!-- The resort links Share sends (DeepLink.resortURL). Verified once tanukee.com serves
+                 /.well-known/assetlinks.json for this app; until then Android asks which app opens them. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="tanukee.com" />
+                <data android:pathPrefix="/flake-sight/resort/" />
+            </intent-filter>
+        </activity>
+
+        <!-- Hands the image Share draws to the app the user picks. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
 
         <!-- One launcher entry per app icon (AppIconChoice); About enables exactly one. -->
         <activity-alias

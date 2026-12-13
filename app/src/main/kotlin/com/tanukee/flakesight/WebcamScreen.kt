@@ -63,6 +63,8 @@ import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
 import com.tanukee.flakesight.core.Resort
+import com.tanukee.flakesight.core.ShareCard
+import com.tanukee.flakesight.core.SnowDepthReading
 import com.tanukee.flakesight.core.SnapshotFreshness
 import com.tanukee.flakesight.core.SnapshotSize
 import com.tanukee.flakesight.core.Webcam
@@ -77,7 +79,13 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WebcamScreen(webcam: Webcam, resort: Resort, onBack: () -> Unit) {
+fun WebcamScreen(
+    webcam: Webcam,
+    resort: Resort,
+    onBack: () -> Unit,
+    /** The massif's avalanche bulletin read at this resort, for the shared image. */
+    snowDepth: SnowDepthReading? = null,
+) {
     var state by remember(webcam.id) { mutableStateOf(ImageState()) }
     val scope = rememberCoroutineScope()
     val load: (Boolean) -> Unit = { forceRefresh ->
@@ -126,6 +134,18 @@ fun WebcamScreen(webcam: Webcam, resort: Resort, onBack: () -> Unit) {
                     }
                 },
                 actions = {
+                    // The image shown, the latest or a past afternoon's, with the facts that fit it.
+                    val pastSnapshot = afternoon.snapshot?.takeIf { selectedDay != null }
+                    val shownImage = if (selectedDay == null) state.image else afternoon.image
+                    val shareCard = shownImage?.let {
+                        ShareCard.of(
+                            resort, webcam,
+                            if (pastSnapshot != null) pastSnapshot.capturedAt else state.snapshot?.capturedAt,
+                            webcamService.attribution(webcam), snowDepth, forecastService.cachedForecast(resort),
+                            isPastImage = selectedDay != null,
+                        )
+                    }
+                    ShareMenu(webcam.sourcePageURL, webcam.name, shareCard, shownImage)
                     // A past image never changes; only the latest one refreshes.
                     if (selectedDay == null) {
                         IconButton(onClick = { load(true) }, enabled = !state.isLoading) {

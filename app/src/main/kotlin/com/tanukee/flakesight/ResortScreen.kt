@@ -10,6 +10,8 @@ import android.icu.text.DateFormat
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import com.tanukee.flakesight.core.DeepLink
+import com.tanukee.flakesight.core.ShareCard
 import com.tanukee.flakesight.core.ResortSeason
 import java.time.Instant
 import java.time.LocalDate
@@ -176,7 +178,18 @@ fun ResortScreen(
             }
         }
     }
+    // The image Share offers is the top webcam's, once it is on screen.
+    val heroState = hero?.let { cards[it.id] }
+    val shareCard = if (hero != null && heroState?.image != null) {
+        ShareCard.of(
+            resort, hero, heroState.snapshot?.capturedAt, webcamService.attribution(hero), snowDepth,
+            forecastService.cachedForecast(resort), isPastImage = false,
+        )
+    } else {
+        null
+    }
     val actions: @Composable RowScope.() -> Unit = {
+        ShareMenu(DeepLink.resortURL(resort.id), resort.name, shareCard, heroState?.image)
         IconButton(onClick = onToggleFavorite) {
             if (favorite == null) {
                 Icon(painterResource(R.drawable.ic_star_border), stringResource(R.string.add_to_favourites))

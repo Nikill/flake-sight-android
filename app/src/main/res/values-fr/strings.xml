@@ -295,4 +295,13 @@
     <string name="snow_depth_unavailable">Hauteur de neige indisponible</string>
     <string name="weather_unavailable">Météo indisponible</string>
     <string name="snow_depth_by_meteo_france">Hauteur de neige des bulletins d\'avalanche de Météo-France</string>
+    <string name="share">Partager</string>
+    <string name="share_link">Partager le lien</string>
+    <string name="share_image">Partager une image</string>
+    <string name="taken_on_at">Prise le %1$s à %2$s</string>
+    <string name="time_unknown">Heure inconnue</string>
+    <string name="snow_depth_line">Hauteur de neige : %1$s</string>
+    <string name="snow_expected_at_summit_by">Neige attendue : %1$s au sommet d\'ici %2$s</string>
+    <string name="snow_expected_by">Neige attendue : %1$s d\'ici %2$s</string>
+    <string name="open_meteo_forecast_of">Prévision Open-Meteo du %1$s</string>
 </resources>

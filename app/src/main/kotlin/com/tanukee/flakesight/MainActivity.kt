@@ -118,8 +118,12 @@ class MainActivity : ComponentActivity() {
     /** The last avalanche bulletins' snow depths, kept for offline use. */
     private val snowDepthStore by lazy { SnowDepthStore(File(filesDir, "snow-depth.json")) }
 
-    /** The webcam a tapped widget asks to open (`skipatrol://webcam/<id>`), until the browser shows it. */
-    private var deepLinkWebcamID by mutableStateOf<String?>(null)
+    /**
+     * The link the app was opened with, until the browser shows it: a tapped
+     * widget's webcam (`skipatrol://webcam/<id>`) or a shared resort
+     * (`https://tanukee.com/flake-sight/resort/<id>`).
+     */
+    private var deepLink by mutableStateOf<String?>(null)
 
     /** Each time the app comes to the foreground: published resorts appear and withdrawn content disappears within minutes. */
     override fun onStart() {
@@ -133,7 +137,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        deepLinkWebcamID = intent.dataString?.let(DeepLink::webcamID)
+        deepLink = intent.dataString
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -145,7 +149,7 @@ class MainActivity : ComponentActivity() {
             HttpResponseCache.install(File(cacheDir, "WebcamImages"), 150L * 1024 * 1024)
         }
         // Not again after a rotation, which would reopen a webcam the user has closed.
-        if (savedInstanceState == null) deepLinkWebcamID = intent.dataString?.let(DeepLink::webcamID)
+        if (savedInstanceState == null) deepLink = intent.dataString
         // Ready before the first download, so one near 16:00 is kept; each visit books
         // the next afternoon capture, in case Android dropped it.
         afternoonService(this)
@@ -158,7 +162,7 @@ class MainActivity : ComponentActivity() {
                 val disabled by disabledContentStore(this).content.collectAsState()
                 val repository = remember(update, disabled) { availableRepository(this) }
                 val layoutInfo by windowLayoutInfo.collectAsState(initial = null)
-                ResortBrowser(repository, favoritesStore, snowDepthStore, layoutInfo, deepLinkWebcamID) { deepLinkWebcamID = null }
+                ResortBrowser(repository, favoritesStore, snowDepthStore, layoutInfo, deepLink) { deepLink = null }
             }
         }
     }
@@ -181,7 +185,8 @@ fun ResortBrowser(
     favoritesStore: FavoritesStore,
     snowDepthStore: SnowDepthStore,
     layoutInfo: WindowLayoutInfo?,
-    deepLinkWebcamID: String? = null,
+    /** A webcam or resort link to open; [onDeepLinkHandled] clears it. */
+    deepLink: String? = null,
     onDeepLinkHandled: () -> Unit = {},
 ) {
     // Refreshed each time the app opens; a failure keeps the stored report.
@@ -207,13 +212,24 @@ fun ResortBrowser(
         isShowingForecast = false
     }
     val isOverResort = webcam != null || isShowingForecast
-    LaunchedEffect(deepLinkWebcamID) {
-        deepLinkWebcamID?.let(repository::webcam)?.let { (resort, webcam) ->
-            selectedResortID = resort.id
-            selectedWebcamID = webcam.id
-            isShowingForecast = false
+    LaunchedEffect(deepLink) {
+        val link = deepLink ?: return@LaunchedEffect
+        val webcamMatch = DeepLink.webcamID(link)?.let(repository::webcam)
+        // A resort withdrawn since the link was shared opens nothing.
+        val resortMatch = DeepLink.resortID(link)?.let(repository::resort)
+        if (webcamMatch != null) {
+            selectedResortID = webcamMatch.first.id
+            selectedWebcamID = webcamMatch.second.id
+        } else if (resortMatch != null) {
+            selectedResortID = resortMatch.id
+            selectedWebcamID = null
         }
-        if (deepLinkWebcamID != null) onDeepLinkHandled()
+        if (webcamMatch != null || resortMatch != null) {
+            isShowingForecast = false
+            isShowingMap = false
+            isShowingAbout = false
+        }
+        onDeepLinkHandled()
     }
 
     val favorites by favoritesStore.favorites.collectAsState()
@@ -348,7 +364,7 @@ fun ResortBrowser(
     fun OverResort(resort: Resort) {
         BackHandler(onBack = closeOverResort)
         if (webcam != null) {
-            WebcamScreen(webcam, resort, onBack = closeOverResort)
+            WebcamScreen(webcam, resort, onBack = closeOverResort, snowDepth = snowDepthReport?.reading(resort))
         } else {
             AdvancedForecastScreen(resort, snowDepthReport?.reading(resort), onBack = closeOverResort)
         }

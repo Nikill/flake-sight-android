@@ -389,4 +389,13 @@
     <string name="snow_depth_unavailable">Snow depth unavailable</string>
     <string name="weather_unavailable">Weather unavailable</string>
     <string name="snow_depth_by_meteo_france">Snow depth from Météo-France avalanche bulletins</string>
+    <string name="share">Share</string>
+    <string name="share_link">Share Link</string>
+    <string name="share_image">Share Image</string>
+    <string name="taken_on_at">Taken on %1$s at %2$s</string>
+    <string name="time_unknown">Time unknown</string>
+    <string name="snow_depth_line">Snow depth: %1$s</string>
+    <string name="snow_expected_at_summit_by">Snow expected: %1$s at the summit by %2$s</string>
+    <string name="snow_expected_by">Snow expected: %1$s by %2$s</string>
+    <string name="open_meteo_forecast_of">Open-Meteo forecast of %1$s</string>
 </resources>
