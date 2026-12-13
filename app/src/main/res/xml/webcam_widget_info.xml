@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Every 30 minutes, as the iOS timeline: cameras publish about every 10 minutes.
+<!-- Every hour, as the iOS timeline: enough to follow the weather, and kinder to the battery (iOS #100).
      The settings are optional (the default resort otherwise) and can be reopened, from Android 12. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="com.tanukee.flakesight.WebcamWidgetConfigureActivity"
@@ -13,6 +13,6 @@
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="3600000"
     android:widgetCategory="home_screen"
     android:widgetFeatures="reconfigurable|configuration_optional" />
