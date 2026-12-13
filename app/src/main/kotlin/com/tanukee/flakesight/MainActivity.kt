@@ -446,7 +446,10 @@ fun FlakeSightTheme(content: @Composable () -> Unit) {
     } else {
         lightColorScheme(primary = Color(0xFF256ABF))
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors) {
+        // Web pages open over the screen in a Custom Tab rather than leaving for the browser.
+        InAppBrowserProvider(content)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
