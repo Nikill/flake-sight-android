@@ -304,4 +304,22 @@
     <string name="snow_expected_at_summit_by">Neige attendue : %1$s au sommet d\'ici %2$s</string>
     <string name="snow_expected_by">Neige attendue : %1$s d\'ici %2$s</string>
     <string name="open_meteo_forecast_of">Prévision Open-Meteo du %1$s</string>
+    <string name="powder_alerts">Alertes poudreuse</string>
+    <string name="powder_alerts_footer">Une notification quand de fortes chutes de neige sont prévues sur une station favorite, une fois par épisode neigeux. Votre téléphone vérifie les prévisions quelques fois par jour, quand Android laisse Flake Sight travailler en arrière-plan : une alerte peut donc arriver en retard.</string>
+    <string name="powder_alerts_channel_description">Fortes chutes de neige prévues sur une station favorite</string>
+    <string name="notifications_off">Les notifications sont désactivées pour Flake Sight.</string>
+    <string name="alert_me_from">M\'alerter à partir de</string>
+    <string name="snowfall">Chute de neige</string>
+    <string name="within">En</string>
+    <string name="hours_24">24 h</string>
+    <string name="hours_48">48 h</string>
+    <string name="favourites">Favoris</string>
+    <string name="add_favourites_for_alerts">Ajoutez des stations en favori pour recevoir leurs alertes.</string>
+    <string name="powder_expected_summit_today">%1$s prévus au sommet aujourd\'hui</string>
+    <string name="powder_expected_today">%1$s prévus aujourd\'hui</string>
+    <string name="powder_expected_summit_tomorrow">%1$s prévus au sommet d\'ici demain</string>
+    <string name="powder_expected_tomorrow">%1$s prévus d\'ici demain</string>
+    <string name="powder_expected_summit_by">%1$s prévus au sommet d\'ici %2$s</string>
+    <string name="powder_expected_by">%1$s prévus d\'ici %2$s</string>
+    <string name="privacy_powder_alerts">Si vous activez les alertes poudreuse, votre téléphone vérifie les prévisions de vos stations favorites quelques fois par jour en arrière-plan, avec les mêmes requêtes à Open-Meteo, et prépare lui-même les notifications. Vos réglages d\'alerte et les chutes de neige déjà annoncées sont stockés uniquement sur votre appareil.</string>
 </resources>

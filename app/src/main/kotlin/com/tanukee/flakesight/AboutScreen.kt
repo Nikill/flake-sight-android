@@ -66,8 +66,9 @@ internal const val PRIVACY_POLICY_URL_FR = "https://tanukee.com/flake-sight/fr/a
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(repository: ResortRepository, onClose: () -> Unit) {
+fun AboutScreen(repository: ResortRepository, favoriteResortIDs: List<String>, onClose: () -> Unit) {
     var isShowingPolicy by rememberSaveable { mutableStateOf(false) }
+    var isShowingPowderAlerts by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     // "0.1.0 (1)" from the version name and code.
     val version = remember {
@@ -79,6 +80,11 @@ fun AboutScreen(repository: ResortRepository, onClose: () -> Unit) {
     if (isShowingPolicy) {
         BackHandler { isShowingPolicy = false }
         PrivacyPolicyScreen(credits, onBack = { isShowingPolicy = false })
+        return
+    }
+    if (isShowingPowderAlerts) {
+        BackHandler { isShowingPowderAlerts = false }
+        PowderAlertSettingsScreen(favoriteResortIDs.mapNotNull(repository::resort), onBack = { isShowingPowderAlerts = false })
         return
     }
     val uriHandler = LocalUriHandler.current
@@ -105,6 +111,10 @@ fun AboutScreen(repository: ResortRepository, onClose: () -> Unit) {
                 Text(stringResource(R.string.version, version), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(stringResource(R.string.about_tagline), modifier = Modifier.padding(16.dp))
+            ListItem(
+                modifier = Modifier.clickable { isShowingPowderAlerts = true },
+                leadingContent = { Icon(painterResource(R.drawable.ic_snowflake), null) },
+            ) { Text(stringResource(R.string.powder_alerts)) }
             SectionTitle(stringResource(R.string.app_icon))
             for (choice in AppIconChoice.entries) {
                 val isSelected = choice == appIcon
@@ -251,6 +261,7 @@ private fun PrivacyPolicyScreen(webcamCredits: String, onBack: () -> Unit) {
             Text(stringResource(R.string.privacy_location))
             Text(stringResource(R.string.privacy_webcams, webcamCredits))
             Text(stringResource(R.string.privacy_weather))
+            Text(stringResource(R.string.privacy_powder_alerts))
             Text(stringResource(R.string.privacy_map))
             Text(stringResource(R.string.privacy_photos))
             Text(stringResource(R.string.privacy_tanukee))

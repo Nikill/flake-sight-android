@@ -398,4 +398,22 @@
     <string name="snow_expected_at_summit_by">Snow expected: %1$s at the summit by %2$s</string>
     <string name="snow_expected_by">Snow expected: %1$s by %2$s</string>
     <string name="open_meteo_forecast_of">Open-Meteo forecast of %1$s</string>
+    <string name="powder_alerts">Powder Alerts</string>
+    <string name="powder_alerts_footer">A notification when heavy snow is forecast at a favourite resort, once per snowfall. Your phone checks the forecast a few times a day, when Android lets Flake Sight work in the background, so an alert can come late.</string>
+    <string name="powder_alerts_channel_description">Heavy snow forecast at a favourite resort</string>
+    <string name="notifications_off">Notifications are turned off for Flake Sight.</string>
+    <string name="alert_me_from">Alert Me From</string>
+    <string name="snowfall">Snowfall</string>
+    <string name="within">Within</string>
+    <string name="hours_24">24 h</string>
+    <string name="hours_48">48 h</string>
+    <string name="favourites">Favourites</string>
+    <string name="add_favourites_for_alerts">Add favourite resorts to get alerts for them.</string>
+    <string name="powder_expected_summit_today">%1$s expected at the summit today</string>
+    <string name="powder_expected_today">%1$s expected today</string>
+    <string name="powder_expected_summit_tomorrow">%1$s expected at the summit by tomorrow</string>
+    <string name="powder_expected_tomorrow">%1$s expected by tomorrow</string>
+    <string name="powder_expected_summit_by">%1$s expected at the summit by %2$s</string>
+    <string name="powder_expected_by">%1$s expected by %2$s</string>
+    <string name="privacy_powder_alerts">If you turn on powder alerts, your phone checks the forecast of your favourite resorts a few times a day in the background, with the same requests to Open-Meteo, and prepares the notifications itself. Your alert settings and the snowfalls already announced are stored on your device only.</string>
 </resources>

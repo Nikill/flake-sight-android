@@ -133,6 +133,9 @@ class MainActivity : ComponentActivity() {
             val disabled = async { disabledContentStore(this@MainActivity).refresh() }
             if (awaitAll(updated, disabled).any { it }) WebcamWidget().updateAll(applicationContext)
         }
+        // Powder alerts are also checked when the app opens, in case Android held the background work back.
+        PowderAlertWorker.schedule(this)
+        lifecycleScope.launch { checkPowderAlerts(this@MainActivity) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -401,7 +404,7 @@ fun ResortBrowser(
     // Over both panes, as the iOS sheet.
     if (isShowingAbout) {
         BackHandler { isShowingAbout = false }
-        AboutScreen(repository, onClose = { isShowingAbout = false })
+        AboutScreen(repository, favorites.sortedBy { it.addedAt }.map { it.resortID }, onClose = { isShowingAbout = false })
         return
     }
 
