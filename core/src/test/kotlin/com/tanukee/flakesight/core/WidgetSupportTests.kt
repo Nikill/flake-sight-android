@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Port of `WidgetSupportTests.swift`. The crop tests stay with the app, which
@@ -109,5 +110,13 @@ class WidgetSupportTests {
             assertNull(DeepLink.resortID(address), address)
         }
         assertNull(DeepLink.webcamID(DeepLink.resortURL("les-saisies")))
+    }
+
+    @Test
+    fun resortOnlyMatchIgnoresWebcamNames() {
+        val resort = repository.resort("les-saisies")!!
+        assertTrue(resort.matches("bisanne"))
+        assertFalse(resort.matches("bisanne", includingWebcams = false))
+        assertTrue(resort.matches("saisies", includingWebcams = false))
     }
 }

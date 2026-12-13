@@ -144,4 +144,11 @@ class CatalogTests {
         assertEquals(WebcamProviderType.UNKNOWN, webcam.provider)
         assertEquals(setOf(WebcamCapability.UNKNOWN, WebcamCapability.STATIC_SNAPSHOT), webcam.capabilities)
     }
+
+    @Test
+    fun lookupWebcamByID() {
+        val (resort, webcam) = repository.webcam("les-saisies.bisanne-1500")!!
+        assertEquals("les-saisies", resort.id)
+        assertEquals("Bisanne 1500", webcam.name)
+    }
 }
