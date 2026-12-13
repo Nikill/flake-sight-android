@@ -45,18 +45,45 @@ fun ResortRepository.widgetWebcams(searchText: String): List<Pair<Resort, List<W
     }
 }
 
-/** `skipatrol://webcam/<id>`, what a widget opens. Port of `DeepLink`. */
+/**
+ * Links into the app: `skipatrol://webcam/<id>` from the widgets, and the web
+ * link to a resort that Share sends. Port of `DeepLink`.
+ */
 object DeepLink {
     private const val SCHEME = "skipatrol"
     private const val WEBCAM_HOST = "webcam"
 
-    fun webcamURL(webcamID: String): String = "$SCHEME://$WEBCAM_HOST/$webcamID"
+    /**
+     * The folder of tanukee.com that opens resorts in the app. The site's
+     * `assetlinks.json` and `apple-app-site-association` claim it for the apps,
+     * so it must not move.
+     */
+    const val RESORT_LINK_HOST = "tanukee.com"
+    const val RESORT_LINK_PATH = "/flake-sight/resort/"
+
+    /** `skipatrol://webcam/les-saisies.bisanne-1500`, percent-encoded. */
+    fun webcamURL(webcamID: String): String = URI(SCHEME, WEBCAM_HOST, "/$webcamID", null).toASCIIString()
 
     /** The webcam a link opens, `null` for any other link. */
     fun webcamID(url: String): String? {
         val uri = runCatching { URI(url) }.getOrNull() ?: return null
         if (uri.scheme != SCHEME || uri.host != WEBCAM_HOST) return null
         return uri.path?.removePrefix("/")?.takeIf { it.isNotEmpty() && '/' !in it }
+    }
+
+    /**
+     * `https://tanukee.com/flake-sight/resort/les-saisies`: opens the resort in
+     * the app when it is installed, the website otherwise.
+     */
+    fun resortURL(resortID: String): String = URI("https", RESORT_LINK_HOST, RESORT_LINK_PATH + resortID, null).toASCIIString()
+
+    /** The resort in a link made by [resortURL]. A trailing slash is accepted; anything after the ID is not. */
+    fun resortID(url: String): String? {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return null
+        if (uri.scheme != "https" || uri.host?.lowercase() != RESORT_LINK_HOST) return null
+        val path = uri.path ?: return null
+        if (!path.startsWith(RESORT_LINK_PATH)) return null
+        return path.removePrefix(RESORT_LINK_PATH).removeSuffix("/").takeIf { it.isNotEmpty() && '/' !in it }
     }
 }
 

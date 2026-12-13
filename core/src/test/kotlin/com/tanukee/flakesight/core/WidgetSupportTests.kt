@@ -3,6 +3,7 @@ package com.tanukee.flakesight.core
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 /**
@@ -71,5 +72,42 @@ class WidgetSupportTests {
         assertEquals("les-saisies.bisanne-1500", DeepLink.webcamID(url))
         assertNull(DeepLink.webcamID("https://example.com/webcam/x"))
         assertNull(DeepLink.webcamID("skipatrol://webcam/"))
+    }
+
+    @Test
+    fun deepLinkKeepsPercentEncodedIDs() {
+        val id = "saint-véran.crête des étoiles"
+        val webcamURL = DeepLink.webcamURL(id)
+        assertFalse(webcamURL.contains(" "))
+        assertEquals(id, DeepLink.webcamID(webcamURL))
+
+        val resortURL = DeepLink.resortURL("saint-véran")
+        assertEquals("https://tanukee.com/flake-sight/resort/saint-v%C3%A9ran", resortURL)
+        assertEquals("saint-véran", DeepLink.resortID(resortURL))
+    }
+
+    @Test
+    fun resortLinkRoundTrips() {
+        val url = DeepLink.resortURL("les-saisies")
+        assertEquals("https://tanukee.com/flake-sight/resort/les-saisies", url)
+        assertEquals("les-saisies", DeepLink.resortID(url))
+        assertEquals("les-saisies", DeepLink.resortID("https://tanukee.com/flake-sight/resort/les-saisies/"))
+        assertEquals("les-saisies", DeepLink.resortID("https://TANUKEE.com/flake-sight/resort/les-saisies"))
+    }
+
+    @Test
+    fun resortLinkRejectsOtherAddresses() {
+        for (address in listOf(
+            "https://example.com/flake-sight/resort/les-saisies",
+            "http://tanukee.com/flake-sight/resort/les-saisies",
+            "https://tanukee.com/flake-sight/les-saisies",
+            "https://tanukee.com/flake-sight/resort/",
+            "https://tanukee.com/flake-sight/resort",
+            "https://tanukee.com/flake-sight/resort/les-saisies/extra",
+            "skipatrol://webcam/les-saisies.bisanne-1500",
+        )) {
+            assertNull(DeepLink.resortID(address), address)
+        }
+        assertNull(DeepLink.webcamID(DeepLink.resortURL("les-saisies")))
     }
 }
