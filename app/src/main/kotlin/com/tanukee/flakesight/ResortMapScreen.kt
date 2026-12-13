@@ -76,6 +76,13 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 import com.tanukee.flakesight.core.Coordinate
 import com.tanukee.flakesight.core.ForecastService
 import com.tanukee.flakesight.core.nearest
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import com.tanukee.flakesight.core.WeatherCondition
+import com.tanukee.flakesight.core.CurrentWeather
+import com.tanukee.flakesight.core.SnowDepthReport
+import com.tanukee.flakesight.core.SnowMapLayer
 import com.tanukee.flakesight.core.onHomeContinent
 import com.tanukee.flakesight.core.Resort
 import com.tanukee.flakesight.core.SnowBand
@@ -108,18 +115,28 @@ fun ResortMapScreen(
     userLocation: Coordinate? = null,
     /** Asks for location access if needed, then locates. */
     onRequestLocation: () -> Unit = {},
+    /** The avalanche bulletins' snow depths, for the Snow Depth layer and the card. */
+    snowDepthReport: SnowDepthReport? = null,
 ) {
     // Asks for location access so the map can show the user's position.
     LaunchedEffect(Unit) { onRequestLocation() }
     // Remembered between launches under the iOS keys.
     val settings = LocalContext.current.let { remember { it.getSharedPreferences("settings", Context.MODE_PRIVATE) } }
     var showsSnow by remember { mutableStateOf(settings.getBoolean("mapShowsSnow", false)) }
-    var snowKind by remember {
-        mutableStateOf(SnowTotals.Kind.entries.firstOrNull { it.rawValue == settings.getString("mapSnowKind", null) } ?: SnowTotals.Kind.FORECAST)
-    }
+    // The layer under the iOS key `mapSnowKind`, whose two totals keep the values stored before (iOS #99, #108).
+    var layer by remember { mutableStateOf(SnowMapLayer.fromRawValue(settings.getString("mapSnowKind", null)) ?: SnowMapLayer.FORECAST) }
     var selectedResortID by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedResort = resorts.firstOrNull { it.id == selectedResortID }
     val snow = if (showsSnow) snowTotals else null
+    val activeLayer = if (showsSnow) layer else null
+    val chooseLayer: (SnowMapLayer?) -> Unit = { choice ->
+        showsSnow = choice != null
+        settings.edit().putBoolean("mapShowsSnow", choice != null).apply()
+        if (choice != null) {
+            layer = choice
+            settings.edit().putString("mapSnowKind", choice.rawValue).apply()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -132,21 +149,7 @@ fun ResortMapScreen(
                         }
                     }
                 },
-                actions = {
-                    val label = stringResource(R.string.snow_layer)
-                    IconToggleButton(
-                        checked = showsSnow,
-                        onCheckedChange = {
-                            showsSnow = it
-                            settings.edit().putBoolean("mapShowsSnow", it).apply()
-                        },
-                        modifier = Modifier.semantics { contentDescription = label },
-                        // The emoji ignores the tint, so the state shows as a background.
-                        colors = IconButtonDefaults.iconToggleButtonColors(
-                            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        ),
-                    ) { Text("❄", style = MaterialTheme.typography.titleLarge) }
-                },
+                actions = { LayerMenu(activeLayer, chooseLayer) },
             )
         },
     ) { padding ->
@@ -158,7 +161,8 @@ fun ResortMapScreen(
             SnowMap(
                 resorts,
                 snow,
-                snowKind,
+                activeLayer,
+                snowDepthReport,
                 selectedResortID,
                 onSelect = { selectedResortID = it },
                 userLocation = userLocation,
@@ -169,12 +173,9 @@ fun ResortMapScreen(
             )
             if (showsSnow) {
                 SnowLegend(
-                    snowKind,
-                    onKindChange = {
-                        snowKind = it
-                        settings.edit().putString("mapSnowKind", it.rawValue).apply()
-                    },
+                    layer,
                     state = when {
+                        layer == SnowMapLayer.DEPTH -> if (snowDepthReport != null) LegendState.READY else LegendState.UNAVAILABLE
                         snowTotals != null -> LegendState.READY
                         snowTotalsFailed -> LegendState.UNAVAILABLE
                         else -> LegendState.LOADING
@@ -187,6 +188,8 @@ fun ResortMapScreen(
                 ResortMapCard(
                     selectedResort,
                     snow,
+                    activeLayer,
+                    snowDepthReport,
                     onOpen = onOpenResort,
                     onClose = { selectedResortID = null },
                     modifier = Modifier.align(Alignment.BottomCenter)
@@ -201,7 +204,8 @@ fun ResortMapScreen(
 private fun SnowMap(
     resorts: List<Resort>,
     snow: SnowTotals?,
-    kind: SnowTotals.Kind,
+    layer: SnowMapLayer?,
+    snowDepthReport: SnowDepthReport?,
     selectedResortID: String?,
     onSelect: (String?) -> Unit,
     userLocation: Coordinate?,
@@ -255,22 +259,20 @@ private fun SnowMap(
             key(resort.id) {
                 val state = rememberUpdatedMarkerState(LatLng(resort.latitude, resort.longitude))
                 val isSelected = resort.id == selectedResortID
-                val band = snow?.band(kind, resort.id)
                 val onClick: (com.google.android.gms.maps.model.Marker) -> Boolean = {
                     onSelect(resort.id)
                     true
                 }
-                if (snow != null && band != null) {
-                    val label = snow.centimetres(kind, resort.id)?.let { centimetres(it, locale) }
-                    val description = listOfNotNull(resort.name, snowTotalSentence(snow, kind, resort.id)).joinToString(", ")
+                val pin = pinContent(resort, layer, snow, snowDepthReport, locale)
+                if (pin != null) {
                     MarkerComposable(
-                        band, label.orEmpty(), isSelected, isDark,
+                        pin, isSelected, isDark,
                         state = state,
-                        contentDescription = description,
+                        contentDescription = listOfNotNull(resort.name, pin.description).joinToString(", "),
                         anchor = Offset(0.5f, 0.5f),
                         zIndex = if (isSelected) 1f else 0f,
                         onClick = onClick,
-                    ) { SnowPin(band, label, isSelected, isDark) }
+                    ) { SnowPin(pin, isSelected, isDark) }
                 } else {
                     Marker(state = state, title = resort.name, contentDescription = resort.name, zIndex = if (isSelected) 1f else 0f, onClick = onClick)
                 }
@@ -299,30 +301,103 @@ private const val METRES_PER_DEGREE_OF_LATITUDE = 111_320.0
  * dot when under a centimetre, ringed in white to stand off the map.
  */
 @Composable
-private fun SnowPin(band: SnowBand, label: String?, isSelected: Boolean, isDark: Boolean) {
+private fun SnowPin(pin: PinContent, isSelected: Boolean, isDark: Boolean) {
     val shape = RoundedCornerShape(50)
     // Room for the shadow and the larger selected pin inside the bitmap.
     Box(Modifier.padding(4.dp)) {
         Box(
             Modifier.scale(if (isSelected) 1.25f else 1f)
                 .shadow(2.dp, shape)
-                .background(band.color(isDark), shape)
+                .background(pin.band?.color(isDark) ?: MaterialTheme.colorScheme.surface, shape)
                 .border(2.dp, Color.White, shape),
         ) {
-            if (label != null) {
-                Text(
-                    label,
-                    color = band.inkColor(isDark),
+            when {
+                pin.symbol != null -> Text(pin.symbol, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
+                pin.label != null -> Text(
+                    pin.label,
+                    color = pin.band?.inkColor(isDark) ?: MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                 )
-            } else {
-                Box(Modifier.size(10.dp))
+                else -> Box(Modifier.size(10.dp))
             }
         }
     }
 }
+
+/** What a resort's pin shows on the active layer: a coloured figure, a grey dot, or the sky's pictogram. */
+private data class PinContent(val band: SnowBand?, val label: String?, val symbol: String?, val description: String?)
+
+/** `null` when the layer has nothing for the resort, which keeps a plain pin. */
+@Composable
+private fun pinContent(resort: Resort, layer: SnowMapLayer?, snow: SnowTotals?, report: SnowDepthReport?, locale: Locale): PinContent? {
+    when (layer) {
+        null -> return null
+        SnowMapLayer.FORECAST, SnowMapLayer.RECENT -> {
+            val kind = layer.totalsKind ?: return null
+            val band = snow?.band(kind, resort.id) ?: return null
+            val label = snow.centimetres(kind, resort.id)?.let { centimetres(it, locale) }
+            return PinContent(band, label, null, snowTotalSentence(snow, kind, resort.id))
+        }
+        SnowMapLayer.DEPTH -> {
+            val reading = report?.reading(resort) ?: return null
+            val band = reading.mapBand ?: return null
+            val label = reading.mapDepth?.let { depth ->
+                stringResource(R.string.depth_figure_cm, java.text.NumberFormat.getIntegerInstance(locale).format(depth.centimetres) + if (depth.isLowerBound) "+" else "")
+            }
+            return PinContent(band, label, null, compactSnowDepth(reading, locale))
+        }
+        SnowMapLayer.WEATHER -> {
+            val current = snow?.currentWeather(resort.id) ?: return null
+            return PinContent(null, null, currentWeatherSymbol(current), stringResource(R.string.weather_now, conditionLabel(current.condition)))
+        }
+    }
+}
+
+/** The sky now as an emoji drawn in colour; only clear and partly cloudy skies change at night. */
+internal fun currentWeatherSymbol(current: CurrentWeather): String = when {
+    current.isDay -> conditionSymbol(current.condition)
+    current.condition == WeatherCondition.CLEAR -> "🌙"
+    current.condition == WeatherCondition.PARTLY_CLOUDY -> "☁️"
+    else -> conditionSymbol(current.condition)
+}
+
+/** The layer menu of the top bar: None, the four layers, the active one ticked. */
+@Composable
+private fun LayerMenu(active: SnowMapLayer?, onChoose: (SnowMapLayer?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.map_layer)
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.semantics { contentDescription = label }) {
+            // The emoji ignores the tint: the snowflake while a layer is on, the map otherwise.
+            Text(if (active == null) "🗺️" else "❄", style = MaterialTheme.typography.titleLarge)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            (listOf<SnowMapLayer?>(null) + SnowMapLayer.entries).forEach { choice ->
+                DropdownMenuItem(
+                    text = { Text(layerTitle(choice)) },
+                    leadingIcon = { RadioButton(selected = choice == active, onClick = null) },
+                    onClick = {
+                        onChoose(choice)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun layerTitle(layer: SnowMapLayer?) = stringResource(
+    when (layer) {
+        null -> R.string.layer_none
+        SnowMapLayer.FORECAST -> R.string.sort_snow_forecast
+        SnowMapLayer.RECENT -> R.string.sort_recent_snow
+        SnowMapLayer.DEPTH -> R.string.layer_snow_depth
+        SnowMapLayer.WEATHER -> R.string.layer_weather_now
+    },
+)
 
 private enum class LegendState { LOADING, READY, UNAVAILABLE }
 
@@ -332,28 +407,13 @@ private enum class LegendState { LOADING, READY, UNAVAILABLE }
  */
 @Composable
 private fun SnowLegend(
-    kind: SnowTotals.Kind,
-    onKindChange: (SnowTotals.Kind) -> Unit,
+    layer: SnowMapLayer,
     state: LegendState,
     modifier: Modifier = Modifier,
 ) {
     MapPanel(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val kinds = listOf(SnowTotals.Kind.FORECAST, SnowTotals.Kind.RECENT)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                kinds.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = option == kind,
-                        onClick = { onKindChange(option) },
-                        shape = SegmentedButtonDefaults.itemShape(index, kinds.size),
-                    ) {
-                        Text(
-                            stringResource(if (option == SnowTotals.Kind.FORECAST) R.string.sort_snow_forecast else R.string.sort_recent_snow),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+            Text(layerTitle(layer), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val captionColor = MaterialTheme.colorScheme.onSurfaceVariant
             val caption = MaterialTheme.typography.bodySmall
             when (state) {
@@ -361,20 +421,38 @@ private fun SnowLegend(
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     Text(stringResource(R.string.loading_snow_totals), style = caption, color = captionColor)
                 }
-                LegendState.UNAVAILABLE -> Text("⚠ " + stringResource(R.string.snow_totals_unavailable), style = caption, color = captionColor)
+                LegendState.UNAVAILABLE -> Text(
+                    "⚠ " + stringResource(
+                        when (layer) {
+                            SnowMapLayer.DEPTH -> R.string.snow_depth_unavailable
+                            SnowMapLayer.WEATHER -> R.string.weather_unavailable
+                            else -> R.string.snow_totals_unavailable
+                        },
+                    ),
+                    style = caption,
+                    color = captionColor,
+                )
                 LegendState.READY -> {
                     Text(
-                        stringResource(
-                            if (kind == SnowTotals.Kind.RECENT) R.string.period_last_days else R.string.period_next_days,
-                            kind.dayCount,
-                        ),
+                        when (layer) {
+                            SnowMapLayer.RECENT -> stringResource(R.string.period_last_days, SnowTotals.Kind.RECENT.dayCount)
+                            SnowMapLayer.FORECAST -> stringResource(R.string.period_next_days, SnowTotals.Kind.FORECAST.dayCount)
+                            SnowMapLayer.DEPTH -> stringResource(R.string.legend_off_piste)
+                            SnowMapLayer.WEATHER -> stringResource(R.string.legend_right_now)
+                        },
                         style = caption,
                         color = captionColor,
                     )
-                    Scale()
+                    layer.scale?.let { Scale(it) }
                     val uriHandler = LocalUriHandler.current
-                    TextButton(onClick = { uriHandler.openUri(ForecastService.ATTRIBUTION_URL) }, contentPadding = PaddingValues(0.dp)) {
-                        Text(stringResource(R.string.weather_data_by_open_meteo), style = MaterialTheme.typography.labelSmall)
+                    if (layer == SnowMapLayer.DEPTH) {
+                        TextButton(onClick = { uriHandler.openUri(SnowDepthReport.ATTRIBUTION_URL) }, contentPadding = PaddingValues(0.dp)) {
+                            Text(stringResource(R.string.snow_depth_by_meteo_france), style = MaterialTheme.typography.labelSmall)
+                        }
+                    } else {
+                        TextButton(onClick = { uriHandler.openUri(ForecastService.ATTRIBUTION_URL) }, contentPadding = PaddingValues(0.dp)) {
+                            Text(stringResource(R.string.weather_data_by_open_meteo), style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }
@@ -384,7 +462,7 @@ private fun SnowLegend(
 
 /** One column per step, sharing the width, the unit once at the end. */
 @Composable
-private fun Scale() {
+private fun Scale(scale: SnowBand.Scale) {
     val isDark = isSystemInDarkTheme()
     val legend = stringResource(R.string.legend)
     Row(
@@ -393,14 +471,14 @@ private fun Scale() {
         modifier = Modifier.semantics { contentDescription = legend },
     ) {
         SnowBand.entries.forEach { band ->
-            val title = band.title()
+            val title = band.title(scale)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = title },
             ) {
                 Box(Modifier.fillMaxWidth().height(8.dp).background(band.color(isDark), RoundedCornerShape(50)))
-                Text(band.shortTitle, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text(band.shortTitle(scale), style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
         }
         Text(
@@ -416,6 +494,8 @@ private fun Scale() {
 private fun ResortMapCard(
     resort: Resort,
     snow: SnowTotals?,
+    layer: SnowMapLayer?,
+    snowDepthReport: SnowDepthReport?,
     onOpen: (Resort) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -432,7 +512,25 @@ private fun ResortMapCard(
                         pluralStringResource(R.plurals.webcam_count, resort.webcams.size, resort.webcams.size)
                     }
                     Text("${resort.region} · $webcams", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (snow != null) {
+                    val locale = LocalConfiguration.current.locales[0]
+                    if (layer == SnowMapLayer.DEPTH) {
+                        snowDepthReport?.reading(resort)?.let { reading ->
+                            val spoken = spokenSnowDepth(reading, locale)
+                            Text(
+                                compactSnowDepth(reading, locale),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = spoken },
+                            )
+                        }
+                    } else if (layer == SnowMapLayer.WEATHER) {
+                        snow?.currentWeather(resort.id)?.let { current ->
+                            Text(
+                                currentWeatherSymbol(current) + " " + stringResource(R.string.weather_now, conditionLabel(current.condition)),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    } else if (snow != null) {
                         val forecast = snowTotalSentence(snow, SnowTotals.Kind.FORECAST, resort.id)
                         val recent = snowTotalSentence(snow, SnowTotals.Kind.RECENT, resort.id)
                         if (forecast != null && recent != null) {
@@ -515,22 +613,23 @@ private fun SnowBand.inkColor(isDark: Boolean): Color {
     return if (white) Color.White else Color(0xFF0F1724)
 }
 
-/** "0", "1-9", "10-29", "30-49", "50+" under the legend's colours. */
-private val SnowBand.shortTitle: String
-    get() = when {
+/** "0", "1-9", "10-29", "30-49", "50+" (or "0", "1-49" ... "200+" for the depth) under the legend's colours. */
+private fun SnowBand.shortTitle(scale: SnowBand.Scale): String {
+    val upper = upperBound(scale)
+    return when {
         this == SnowBand.NONE -> "0"
-        upperBound == null -> "$lowerBound+"
-        else -> "$lowerBound-$upperBound"
-    }
-
-/** "Under 1 cm", "1 to 9 cm", "50 cm or more": read by TalkBack for each step. */
-@Composable
-private fun SnowBand.title(): String = when (val upper = upperBound) {
-    null -> stringResource(R.string.snow_band_over, lowerBound)
-    else -> if (this == SnowBand.NONE) {
-        stringResource(R.string.snow_band_under, SnowBand.LIGHT.lowerBound)
-    } else {
-        stringResource(R.string.snow_band_range, lowerBound, upper)
+        upper == null -> "${lowerBound(scale)}+"
+        else -> "${lowerBound(scale)}-$upper"
     }
 }
 
+/** "Under 1 cm", "1 to 9 cm", "50 cm or more": read by TalkBack for each step. */
+@Composable
+private fun SnowBand.title(scale: SnowBand.Scale): String = when (val upper = upperBound(scale)) {
+    null -> stringResource(R.string.snow_band_over, lowerBound(scale))
+    else -> if (this == SnowBand.NONE) {
+        stringResource(R.string.snow_band_under, SnowBand.LIGHT.lowerBound(scale))
+    } else {
+        stringResource(R.string.snow_band_range, lowerBound(scale), upper)
+    }
+}

@@ -327,6 +327,7 @@ fun ResortBrowser(
         onBack = onBack,
         userLocation = locationProvider.location,
         onRequestLocation = requestMapLocation,
+        snowDepthReport = snowDepthReport,
     )
     @Composable
     fun ResortPane(resort: Resort, onBack: (() -> Unit)?) = ResortScreen(

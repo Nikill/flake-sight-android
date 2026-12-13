@@ -379,4 +379,14 @@
     <string name="past_depth_steady">About %1$s on the ground %2$s yesterday.</string>
     <string name="past_depth_little">Little or no snow %1$s yesterday.</string>
     <string name="past_depth_model_note">Model estimate from Open-Meteo, a mean of each day\'s hours: not a measurement on the pistes.</string>
+    <string name="map_layer">Map Layer</string>
+    <string name="layer_none">None</string>
+    <string name="layer_snow_depth">Snow Depth</string>
+    <string name="layer_weather_now">Weather Now</string>
+    <string name="legend_off_piste">Off-piste, at the summit</string>
+    <string name="legend_right_now">Right now, at the summit</string>
+    <string name="weather_now">%1$s now</string>
+    <string name="snow_depth_unavailable">Snow depth unavailable</string>
+    <string name="weather_unavailable">Weather unavailable</string>
+    <string name="snow_depth_by_meteo_france">Snow depth from Météo-France avalanche bulletins</string>
 </resources>
