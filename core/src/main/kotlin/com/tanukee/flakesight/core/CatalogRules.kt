@@ -9,7 +9,7 @@ package com.tanukee.flakesight.core
  */
 object CatalogRules {
     /**
-     * The French Alps (Drôme's Vercors included), the French Pyrenees, the
+     * For resorts in France: the French Alps (Drôme's Vercors included), the French Pyrenees, the
      * Jura, the Vosges and the Massif Central (decision D18). Catches swapped
      * or mistyped coordinates.
      */
@@ -34,6 +34,73 @@ object CatalogRules {
         "Puy-de-Dôme", "Cantal", "Loire", "Haute-Loire", "Ardèche", "Aveyron", "Lozère", "Gard",
     )
 
+    /**
+     * Countries outside France (decision D28): the neighbours first, then the
+     * United States. Their resorts go without a webcam at first, and without snow
+     * depth or avalanche level, since the bulletins the app reads are
+     * Météo-France's.
+     */
+    val foreignCountries: Map<String, ForeignCountry> = mapOf(
+        "CH" to ForeignCountry(
+            ranges = listOf(Triple("Switzerland", 45.8..47.9, 5.9..10.5)),
+            timeZones = setOf("Europe/Zurich"),
+            regions = setOf(
+                "Valais", "Vaud", "Fribourg", "Berne", "Lucerne", "Obwald", "Nidwald", "Uri", "Schwytz", "Glaris",
+                "Saint-Gall", "Appenzell Rhodes-Intérieures", "Grisons", "Tessin", "Neuchâtel",
+            ),
+        ),
+        "IT" to ForeignCountry(
+            ranges = listOf(Triple("Italian Alps", 44.0..47.1, 6.6..13.9), Triple("Apennines", 37.5..44.5, 9.5..16.7)),
+            timeZones = setOf("Europe/Rome"),
+            regions = setOf(
+                "Vallée d'Aoste", "Piémont", "Lombardie", "Trentin", "Haut-Adige", "Vénétie", "Frioul-Vénétie Julienne",
+                "Ligurie", "Émilie-Romagne", "Toscane", "Abruzzes", "Latium", "Molise", "Calabre", "Sicile",
+            ),
+        ),
+        "AT" to ForeignCountry(
+            ranges = listOf(Triple("Austria", 46.3..48.5, 9.5..16.5)),
+            timeZones = setOf("Europe/Vienna"),
+            regions = setOf("Vorarlberg", "Tyrol", "Salzbourg", "Carinthie", "Styrie", "Haute-Autriche", "Basse-Autriche"),
+        ),
+        "AD" to ForeignCountry(
+            ranges = listOf(Triple("Andorra", 42.4..42.7, 1.4..1.8)),
+            timeZones = setOf("Europe/Andorra"),
+            regions = setOf("Canillo", "Encamp", "Ordino", "La Massana", "Andorre-la-Vieille", "Escaldes-Engordany", "Sant Julià de Lòria"),
+        ),
+        "ES" to ForeignCountry(
+            ranges = listOf(
+                Triple("Spanish Pyrenees", 42.0..43.1, -1.5..3.2),
+                Triple("Cantabrian Mountains", 42.6..43.4, -7.2..-3.3),
+                Triple("Iberian and Central Systems", 39.9..42.4, -6.3..-0.3),
+                Triple("Sierra Nevada", 36.9..37.3, -3.7..-3.1),
+            ),
+            timeZones = setOf("Europe/Madrid"),
+            regions = setOf(
+                "Catalogne", "Aragon", "Navarre", "Andalousie", "Asturies", "Cantabrie", "Castille-et-León",
+                "Communauté de Madrid", "La Rioja", "Communauté valencienne",
+            ),
+        ),
+        "US" to ForeignCountry(
+            ranges = listOf(
+                Triple("Contiguous United States", 31.0..49.1, -124.8..-67.0),
+                Triple("Alaska", 54.0..71.5, -170.0..-129.0),
+            ),
+            timeZones = setOf(
+                "America/Los_Angeles", "America/Denver", "America/Boise", "America/Phoenix", "America/Chicago",
+                "America/New_York", "America/Detroit", "America/Anchorage",
+            ),
+            regions = setOf(
+                "Alaska", "Arizona", "Californie", "Colorado", "Idaho", "Maine", "Massachusetts", "Michigan", "Minnesota",
+                "Montana", "Nevada", "New Hampshire", "New York", "Nouveau-Mexique", "Oregon", "Pennsylvanie",
+                "Utah", "Vermont", "Virginie-Occidentale", "Washington", "Wisconsin", "Wyoming", "Caroline du Nord",
+            ),
+        ),
+    )
+
+    /** Every country the catalogue may hold. */
+    val countries: Set<String>
+        get() = foreignCountries.keys + "FR"
+
     /** Resorts catalogued before the webcam cap, which keep their views. */
     internal val resortsAboveTheCap: Set<String> = setOf("les-saisies", "les-7-laux")
 
@@ -44,21 +111,34 @@ object CatalogRules {
             if (!condition) problems += "${resort.id}: ${problem()}"
         }
 
-        check(resort.country == "FR") { "country ${resort.country}" }
-        check(mountainRanges.any { (_, latitude, longitude) -> resort.latitude in latitude && resort.longitude in longitude }) {
-            "outside the French mountains"
-        }
-        check(resort.region in regionsWithBulletin || resort.region in regionsWithoutBulletin) { "region ${resort.region}" }
+        val foreign = CatalogRules.foreignCountries[resort.country]
+        if (resort.country == "FR") {
+            check(mountainRanges.any { (_, latitude, longitude) -> resort.latitude in latitude && resort.longitude in longitude }) {
+                "outside the French mountains"
+            }
+            check(resort.region in regionsWithBulletin || resort.region in regionsWithoutBulletin) { "region ${resort.region}" }
+            check(resort.timeZoneIdentifier == "Europe/Paris") { "time zone ${resort.timeZoneIdentifier}" }
 
-        // The massif picks the bulletin the snow depth is read from, so a typo
-        // would give a resort another valley's snow. The Jura box overlaps the
-        // Alps one, so the rule follows the département.
-        resort.avalancheMassif?.let { massif ->
-            val alps = 1..23
-            val pyrenees = 64..74
-            check(resort.region !in regionsWithoutBulletin) { "massif $massif outside every bulletin massif" }
-            val inPyrenees = resort.latitude < 43.3
-            check(if (inPyrenees) massif in pyrenees else massif in alps) { "massif $massif is in the other range" }
+            // The massif picks the bulletin the snow depth is read from, so a typo
+            // would give a resort another valley's snow. The Jura box overlaps the
+            // Alps one, so the rule follows the département.
+            resort.avalancheMassif?.let { massif ->
+                val alps = 1..23
+                val pyrenees = 64..74
+                check(resort.region !in regionsWithoutBulletin) { "massif $massif outside every bulletin massif" }
+                val inPyrenees = resort.latitude < 43.3
+                check(if (inPyrenees) massif in pyrenees else massif in alps) { "massif $massif is in the other range" }
+            }
+        } else if (foreign != null) {
+            check(foreign.ranges.any { (_, latitude, longitude) -> resort.latitude in latitude && resort.longitude in longitude }) {
+                "outside the mountains of ${resort.country}"
+            }
+            check(resort.region in foreign.regions) { "region ${resort.region}" }
+            check(resort.timeZoneIdentifier in foreign.timeZones) { "time zone ${resort.timeZoneIdentifier}" }
+            // Météo-France's massifs stop at the border.
+            check(resort.avalancheMassif == null) { "massif outside France" }
+        } else {
+            problems += "${resort.id}: country ${resort.country}"
         }
 
         // Altitudes feed the forecast request.
@@ -95,6 +175,29 @@ object CatalogRules {
             check(uri?.path?.let { it.startsWith("/@") && it.endsWith("/live") } == true) { "live video $url" }
         }
 
+        // Links only, a few at most, each named.
+        resort.localForecasts?.let { forecasts ->
+            check(forecasts.isNotEmpty() && forecasts.size <= 3) { "${forecasts.size} local forecasts" }
+            check(forecasts.map { it.url }.toSet().size == forecasts.size) { "duplicate local forecast" }
+            for (forecast in forecasts) {
+                val uri = runCatching { java.net.URI(forecast.url) }.getOrNull()
+                check(uri?.scheme == "https" && uri.host != null) { "local forecast ${forecast.url}" }
+                check(forecast.name.isNotBlank()) { "local forecast has no name" }
+            }
+        }
+
+        // Shown with its credit; the licence must allow reuse without asking.
+        resort.photo?.let { photo ->
+            val image = runCatching { java.net.URI(photo.imageURL) }.getOrNull()
+            val source = runCatching { java.net.URI(photo.sourceURL) }.getOrNull()
+            val deed = photo.licenseURL?.let { runCatching { java.net.URI(it) }.getOrNull() }
+            check(photo.hasAllowedLicense) { "photo licence ${photo.license}" }
+            check(image?.scheme == "https" && image.host == "upload.wikimedia.org") { "photo ${photo.imageURL}" }
+            check(source?.scheme == "https" && source.host == "commons.wikimedia.org") { "photo source ${photo.sourceURL}" }
+            check(photo.author.isNotBlank()) { "photo has no author" }
+            check(photo.license == "Public domain" || deed?.scheme == "https") { "photo licence has no deed" }
+        }
+
         check(resort.webcams.map { it.id }.toSet().size == resort.webcams.size) { "duplicate webcam IDs" }
         for (webcam in resort.webcams) {
             check(webcam.resortID == resort.id) { "${webcam.id} belongs to ${webcam.resortID}" }
@@ -128,3 +231,16 @@ object CatalogRules {
         return resort.webcams.size - villageViews
     }
 }
+
+/** What a resort outside France must satisfy in its country. Port of `ForeignCountry`. */
+data class ForeignCountry(
+    /**
+     * Where its resorts lie, generously: catches swapped or mistyped coordinates,
+     * not a resort a few kilometres over a border.
+     */
+    val ranges: List<Triple<String, ClosedFloatingPointRange<Double>, ClosedFloatingPointRange<Double>>>,
+    /** The IANA zones its resorts may use. */
+    val timeZones: Set<String>,
+    /** Cantons, regions, states or parishes as French speakers write them: "Valais", "Tyrol", "Colorado". */
+    val regions: Set<String>,
+)

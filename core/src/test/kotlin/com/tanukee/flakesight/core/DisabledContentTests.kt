@@ -53,6 +53,7 @@ class DisabledContentTests {
         val available = assertNotNull(repository.removing(DisabledContent(webcamIDs = setOf(webcam.id))).resort(resort.id))
         assertEquals(resort.liveVideoURL, available.liveVideoURL)
         assertEquals(resort.season, available.season)
+        assertEquals(resort.localForecasts, available.localForecasts)
         assertEquals(resort.webcams.size - 1, available.webcams.size)
     }
 

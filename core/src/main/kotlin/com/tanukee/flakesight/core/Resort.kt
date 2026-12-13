@@ -21,7 +21,7 @@ data class Resort(
     /** Stable slug, e.g. `"les-saisies"`. Used in deep links. */
     val id: String,
     val name: String,
-    /** ISO 3166-1 alpha-2 country code, e.g. `"FR"`. */
+    /** ISO 3166-1 alpha-2 country code, one of [CatalogRules.countries]: `"FR"`, `"CH"`, `"US"`. */
     val country: String,
     val region: String,
     val latitude: Double,
@@ -50,6 +50,17 @@ data class Resort(
      * time the app could show (decision D19). Absent for most resorts.
      */
     val liveVideoURL: String? = null,
+    /**
+     * A freely licensed photo shown at the top of the resort screen when it has
+     * no webcam, credited beside it (decision D28). Absent for most resorts with
+     * a webcam.
+     */
+    val photo: ResortPhoto? = null,
+    /**
+     * Bulletins written for the valley by local forecasters, linked from the
+     * resort screen and never reproduced (decision D31). Absent for most resorts.
+     */
+    val localForecasts: List<LocalForecast>? = null,
     val webcams: List<Webcam>,
 ) {
     val timeZone: ZoneId
@@ -90,6 +101,70 @@ data class Coordinate(val latitude: Double, val longitude: Double)
  */
 fun Iterable<Resort>.nearest(count: Int, location: Coordinate): List<Resort> =
     sortedBy { it.distanceFrom(location) }.take(maxOf(count, 0))
+
+/**
+ * The resorts the map opens on before the user's position is known: those of
+ * North America for someone whose region is the United States or Canada, the
+ * European ones for everyone else. Framing every resort would show an ocean
+ * between two clusters of pins. Port of `onHomeContinent(regionCode:)`.
+ */
+fun Iterable<Resort>.onHomeContinent(regionCode: String?): List<Resort> {
+    val northAmerica = setOf("US", "CA")
+    val american = regionCode != null && regionCode in northAmerica
+    val resorts = filter { (it.country in northAmerica) == american }
+    return resorts.ifEmpty { toList() }
+}
+
+/**
+ * A freely licensed photo of the resort, shown at the top of its screen when it
+ * has no webcam (decision D28). Taken from Wikimedia Commons under a licence that
+ * allows reuse in an app without asking: Creative Commons BY or BY-SA, CC0 or the
+ * public domain. The author, the licence and the file's page are shown beside it.
+ * Port of `ResortPhoto`; the credit sentence is the app's.
+ */
+@Serializable
+data class ResortPhoto(
+    /** A Commons thumbnail about 1 280 px wide (`https://upload.wikimedia.org/...`). */
+    val imageURL: String,
+    /** As the file page credits them: "Jane Doe". */
+    val author: String,
+    /** Short name of the licence as Commons writes it: "CC BY-SA 4.0", "CC0", "Public domain". */
+    val license: String,
+    /** The licence's deed, absent for the public domain. */
+    val licenseURL: String? = null,
+    /** The file's page on Commons, where the licence was read. */
+    val sourceURL: String,
+) {
+    /**
+     * Whether [license] is one the app may show: BY or BY-SA at any version, CC0
+     * or the public domain. NC and ND are refused. "CC BY-SA 3.0 de" is checked
+     * as "CC BY-SA": the version and the port do not matter.
+     */
+    val hasAllowedLicense: Boolean
+        get() {
+            val family = license.split(" ").filter { it.isNotEmpty() }
+                .takeWhile { it.first().isDigit().not() }
+                .joinToString(" ")
+            return family in ALLOWED_LICENSE_FAMILIES
+        }
+
+    companion object {
+        internal val ALLOWED_LICENSE_FAMILIES = setOf("CC BY", "CC BY-SA", "CC0", "Public domain")
+    }
+}
+
+/**
+ * A forecast written for the resort's valley by a local forecaster, which the
+ * resort screen links to beside the Open-Meteo forecast (decision D31). Only ever
+ * a link: the app shows none of its text. Port of `LocalForecast`.
+ */
+@Serializable
+data class LocalForecast(
+    /** As the publisher names itself, e.g. "Météo Chamonix". Not translated. */
+    val name: String,
+    /** The bulletin's page, always https. */
+    val url: String,
+)
 
 /** A car park drivers can be sent to. */
 @Serializable

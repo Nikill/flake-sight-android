@@ -79,7 +79,9 @@ class CatalogTests {
      */
     @Test
     fun onlyGreolieresMissesItsBulletinMassif() {
-        val withoutMassif = resorts.filter { it.avalancheMassif == null && it.region !in CatalogRules.regionsWithoutBulletin }
+        val withoutMassif = resorts.filter {
+            it.country == "FR" && it.avalancheMassif == null && it.region !in CatalogRules.regionsWithoutBulletin
+        }
         assertEquals(listOf("greolieres"), withoutMassif.map { it.id })
     }
 
@@ -105,6 +107,22 @@ class CatalogTests {
         val platformsOnly = ResortRepository(repository.resorts.filter { it.id == "les-7-laux" })
         assertEquals(listOf(WebcamProviderType.SKAPING), platformsOnly.creditedProviderTypes)
         assertFalse(platformsOnly.hasResortWebsiteWebcams)
+    }
+
+    /** Local bulletins are links only (decision D31): named, https, a few at most. */
+    @Test
+    fun localForecastsAreNamedSecureLinks() {
+        val chamonix = assertNotNull(repository.resort("chamonix"))
+        assertEquals(listOf("Météo Chamonix", "Météo-France Chamonix"), chamonix.localForecasts?.map { it.name })
+        assertEquals(chamonix.localForecasts, repository.resort("les-houches")?.localForecasts)
+
+        fun resort(with: List<LocalForecast>) = chamonix.copy(localForecasts = with)
+        val page = "https://example.com/meteo"
+        assertTrue(CatalogRules.problems(resort(listOf(LocalForecast("A", page)))).isEmpty())
+        assertFalse(CatalogRules.problems(resort(listOf(LocalForecast("A", "http://example.com")))).isEmpty())
+        assertFalse(CatalogRules.problems(resort(listOf(LocalForecast(" ", page)))).isEmpty())
+        assertFalse(CatalogRules.problems(resort(listOf(LocalForecast("A", page), LocalForecast("B", page)))).isEmpty())
+        assertFalse(CatalogRules.problems(resort(emptyList())).isEmpty())
     }
 
     @Test
