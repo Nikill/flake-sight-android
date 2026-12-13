@@ -366,4 +366,17 @@
     <string name="resort_photos">Resort photos</string>
     <string name="resort_photos_credit">Resorts without a webcam show a photo from Wikimedia Commons under a free licence, credited with its author and licence on the resort\'s screen.</string>
     <string name="privacy_photos">Photos of resorts without a webcam are downloaded from Wikimedia Commons (upload.wikimedia.org). Like the webcam providers, the Wikimedia Foundation can see your IP address and the time of your request, and its own privacy policy applies to that data.</string>
+    <string name="period_7_days">7 days</string>
+    <string name="period_30_days">30 days</string>
+    <string name="period_season">Season</string>
+    <string name="snow_fallen">Snow Fallen</string>
+    <string name="snow_since_november">Since 1 November: %1$s.</string>
+    <string name="no_snow_since_november">No snow since 1 November.</string>
+    <string name="past_snow_unavailable">Snow totals unavailable.</string>
+    <string name="past_depth_title">Snow Depth</string>
+    <string name="past_depth_change_days">About %1$s on the ground %2$s yesterday, %3$s in the last %4$d days.</string>
+    <string name="past_depth_change_season">About %1$s on the ground %2$s yesterday, %3$s since 1 November.</string>
+    <string name="past_depth_steady">About %1$s on the ground %2$s yesterday.</string>
+    <string name="past_depth_little">Little or no snow %1$s yesterday.</string>
+    <string name="past_depth_model_note">Model estimate from Open-Meteo, a mean of each day\'s hours: not a measurement on the pistes.</string>
 </resources>

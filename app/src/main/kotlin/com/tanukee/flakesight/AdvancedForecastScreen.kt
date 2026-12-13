@@ -185,17 +185,8 @@ private fun AdvancedContent(
             val slots = remember(detailed) { detailed?.let { ForecastSlot.slots(it, Instant.now(), resort.timeZone) }.orEmpty() }
             MountainProfileChart(profile, snowDepth?.bulletin, resort, slots)
         }
-        recentSnowSentence(forecast)?.let { sentence ->
-            Text(
-                "❄️  $sentence",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(SnowBlue.copy(alpha = 0.12f))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
+        // The snow fallen over 7 days, 30 days or the season, with the model's snow on the ground (iOS #103, #147).
+        PastSnowCard(forecast, resort)
         val bulletin = snowDepth?.bulletin
         if (snowDepth != null && bulletin != null) BulletinSection(snowDepth, bulletin, resort.timeZone)
         WeatherModelsTable(forecast, models)

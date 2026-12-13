@@ -272,4 +272,17 @@
     <string name="resort_photos">Photos des stations</string>
     <string name="resort_photos_credit">Les stations sans webcam affichent une photo de Wikimedia Commons sous licence libre, créditée de son auteur et de sa licence sur la fiche de la station.</string>
     <string name="privacy_photos">Les photos des stations sans webcam sont téléchargées depuis Wikimedia Commons (upload.wikimedia.org). Comme les fournisseurs de webcams, la Wikimedia Foundation peut voir votre adresse IP et l\'heure de votre requête, et sa propre politique de confidentialité s\'applique à ces données.</string>
+    <string name="period_7_days">7 jours</string>
+    <string name="period_30_days">30 jours</string>
+    <string name="period_season">Saison</string>
+    <string name="snow_fallen">Neige tombée</string>
+    <string name="snow_since_november">Depuis le 1er novembre : %1$s.</string>
+    <string name="no_snow_since_november">Pas de neige depuis le 1er novembre.</string>
+    <string name="past_snow_unavailable">Cumuls de neige indisponibles.</string>
+    <string name="past_depth_title">Hauteur de neige</string>
+    <string name="past_depth_change_days">Environ %1$s de neige au sol %2$s hier, %3$s sur les %4$d derniers jours.</string>
+    <string name="past_depth_change_season">Environ %1$s de neige au sol %2$s hier, %3$s depuis le 1er novembre.</string>
+    <string name="past_depth_steady">Environ %1$s de neige au sol %2$s hier.</string>
+    <string name="past_depth_little">Peu ou pas de neige %1$s hier.</string>
+    <string name="past_depth_model_note">Estimation du modèle Open-Meteo, moyenne des heures de chaque jour : pas une mesure sur les pistes.</string>
 </resources>

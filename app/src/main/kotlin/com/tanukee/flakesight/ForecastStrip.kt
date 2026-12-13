@@ -446,16 +446,26 @@ internal fun placePhrase(level: ForecastLevel) = stringResource(
 
 /** "In the last 7 days: 24 cm at the summit, none in the village." or "No snow in the last 7 days." */
 @Composable
-internal fun recentSnowSentence(forecast: ResortForecast): String? {
-    val amounts = forecast.recentSnow() ?: return null
-    val days = ForecastService.SNOW_RANKING_PAST_DAYS
-    if (amounts.all { it.second == null }) return stringResource(R.string.no_recent_snow, days)
+internal fun recentSnowSentence(forecast: ResortForecast): String? =
+    forecast.recentSnow()?.let { pastSnowSentence(it, ForecastService.SNOW_RANKING_PAST_DAYS) }
+
+/**
+ * The snow fallen at every level over [days] days before today, or since 1 November
+ * when [days] is `null`, naming each level, or saying none fell anywhere. Port of
+ * `ResortForecast.pastSnowSentence`.
+ */
+@Composable
+internal fun pastSnowSentence(amounts: List<Pair<ForecastLevel, Int?>>, days: Int?): String {
+    if (amounts.all { it.second == null }) {
+        return if (days != null) stringResource(R.string.no_recent_snow, days) else stringResource(R.string.no_snow_since_november)
+    }
     val locale = LocalConfiguration.current.locales[0]
     val parts = amounts.map { (level, cm) ->
         val place = placePhrase(level)
         if (cm != null) "${centimetres(cm, locale)} $place" else stringResource(R.string.recent_snow_none_at, place)
     }
-    return stringResource(R.string.recent_snow, days, parts.joinToString(", "))
+    val list = parts.joinToString(", ")
+    return if (days != null) stringResource(R.string.recent_snow, days, list) else stringResource(R.string.snow_since_november, list)
 }
 
 /** "Today, Friday: Summit, 2,700 m, Clear, max -4°. Village, 1,200 m, Snow, 12 cm, max -7°." */
