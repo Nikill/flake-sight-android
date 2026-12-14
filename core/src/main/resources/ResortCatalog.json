@@ -1,5 +1,18 @@
 {
   "version": 1,
+  "skiAreas": [
+    { "id": "espace-diamant", "name": "Espace Diamant", "resortIDs": ["les-saisies", "praz-sur-arly", "crest-voland", "notre-dame-de-bellecombe"] },
+    { "id": "paradiski", "name": "Paradiski", "resortIDs": ["la-plagne", "les-arcs"] },
+    { "id": "les-3-vallees", "name": "Les 3 Vallées", "resortIDs": ["courchevel", "meribel", "les-menuires", "val-thorens"] },
+    { "id": "espace-killy", "name": "Espace Killy", "resortIDs": ["tignes", "val-d-isere"] },
+    { "id": "portes-du-soleil", "name": "Portes du Soleil", "resortIDs": ["avoriaz", "morzine", "les-gets", "chatel", "abondance"] },
+    { "id": "grand-massif", "name": "Grand Massif", "resortIDs": ["flaine", "samoens", "les-carroz"] },
+    { "id": "le-grand-domaine", "name": "Le Grand Domaine", "resortIDs": ["valmorel", "saint-francois-longchamp"] },
+    { "id": "les-sybelles", "name": "Les Sybelles", "resortIDs": ["le-corbier", "la-toussuire", "saint-sorlin-d-arves", "saint-jean-d-arves"] },
+    { "id": "evasion-mont-blanc", "name": "Évasion Mont-Blanc", "resortIDs": ["megeve", "saint-gervais"] },
+    { "id": "la-foret-blanche", "name": "La Forêt Blanche", "resortIDs": ["vars", "risoul"] },
+    { "id": "espace-lumiere", "name": "Espace Lumière", "resortIDs": ["pra-loup", "la-foux-d-allos"] }
+  ],
   "resorts": [
     {
       "id": "les-saisies",
@@ -301,7 +314,7 @@
       "avalancheMassif": 3,
       "websiteURL": "https://www.saintgervais.com",
       "webcamsPageURL": "https://www.saintgervais.com/je-minforme/infos-station/webcams/",
-      "alternateNames": ["Saint-Gervais-les-Bains", "Le Bettex", "Saint-Nicolas-de-Véroce", "Évasion Mont-Blanc"],
+      "alternateNames": ["Saint-Gervais-les-Bains", "Le Bettex", "Saint-Nicolas-de-Véroce"],
       "parking": { "latitude": 45.89327, "longitude": 6.71074, "name": "Espace Mont Blanc" },
       "season": { "opening": "2026-12-19", "closing": "2027-04-04", "sourceURL": "https://www.saintgervais.com/offres/domaine-skiable-evasion-mont-blanc-saint-gervais-les-bains-fr-4359378/" },
       "webcams": [
@@ -364,7 +377,7 @@
       "avalancheMassif": 3,
       "websiteURL": "https://www.megeve-tourisme.fr",
       "webcamsPageURL": "https://www.megeve-tourisme.fr/informations-pratiques/infos-live/webcams/",
-      "alternateNames": ["Rochebrune", "Mont d'Arbois", "Le Jaillet", "Combloux", "Évasion Mont-Blanc"],
+      "alternateNames": ["Rochebrune", "Mont d'Arbois", "Le Jaillet", "Combloux"],
       "parking": { "latitude": 45.86105, "longitude": 6.61983, "name": "Palais des Sports" },
       "season": { "opening": "2026-12-19", "closing": "2027-04-04", "sourceURL": "https://forfait.megeve.com/hiver/wp-content/uploads/sites/7/2026/05/26-27-Evasion-FR.pdf" },
       "webcams": [
@@ -494,7 +507,7 @@
       "avalancheMassif": 1,
       "websiteURL": "https://www.flaine.com",
       "webcamsPageURL": "https://www.flaine.com/webcams/",
-      "alternateNames": ["Grand Massif", "Grandes Platières", "Arâches-la-Frasse"],
+      "alternateNames": ["Grandes Platières", "Arâches-la-Frasse"],
       "parking": { "latitude": 46.00824, "longitude": 6.69017, "name": "P3" },
       "season": { "opening": "2026-12-05", "closing": "2027-04-18", "sourceURL": "https://www.flaine.com/" },
       "webcams": [
@@ -561,7 +574,7 @@
       "avalancheMassif": 1,
       "websiteURL": "https://www.samoens.com",
       "webcamsPageURL": "https://www.samoens.com/pratique/webcams/",
-      "alternateNames": ["Grand Massif", "Samoëns 1600", "Vallée du Giffre", "Morillon", "Sixt-Fer-à-Cheval"],
+      "alternateNames": ["Samoëns 1600", "Vallée du Giffre", "Morillon", "Sixt-Fer-à-Cheval"],
       "parking": { "latitude": 46.07682, "longitude": 6.72273, "name": "Grand Massif Express - P1" },
       "season": { "opening": "2026-12-19", "closing": "2027-04-11", "sourceURL": "https://www.grand-massif.com/domaine-skiable/le-grand-massif-samoens/" },
       "webcams": [
@@ -636,7 +649,7 @@
       "avalancheMassif": 1,
       "websiteURL": "https://www.morzine-avoriaz.com",
       "webcamsPageURL": "https://www.morzine-avoriaz.com/sejourner/pratique/webcams/",
-      "alternateNames": ["Portes du Soleil", "Pléney", "Nyon", "Montriond", "Super-Morzine"],
+      "alternateNames": ["Pléney", "Nyon", "Montriond", "Super-Morzine"],
       "parking": { "latitude": 46.18035, "longitude": 6.70669, "name": "Parking de la Poste" },
       "season": { "opening": "2026-12-19", "closing": "2027-04-04", "sourceURL": "https://en.morzine-avoriaz.com/discover-morzine/winter/alpine-skiing/" },
       "webcams": [
@@ -696,7 +709,7 @@
       "avalancheMassif": 1,
       "websiteURL": "https://www.avoriaz.com",
       "webcamsPageURL": "https://www.avoriaz.com/webcam/",
-      "alternateNames": ["Avoriaz 1800", "Portes du Soleil", "Les Lindarets", "Montriond"],
+      "alternateNames": ["Avoriaz 1800", "Les Lindarets", "Montriond"],
       "parking": { "latitude": 46.19355, "longitude": 6.77011, "name": "Plateau" },
       "season": { "opening": "2026-12-11", "closing": "2027-04-18", "sourceURL": "https://www.avoriaz.com" },
       "webcams": [
@@ -764,7 +777,7 @@
       "avalancheMassif": 1,
       "websiteURL": "https://www.lesgets.com",
       "webcamsPageURL": "https://www.lesgets.com/webcams/",
-      "alternateNames": ["Portes du Soleil", "Mont Chéry", "Les Chavannes"],
+      "alternateNames": ["Mont Chéry", "Les Chavannes"],
       "parking": { "latitude": 46.16288, "longitude": 6.67412, "name": "Parking des P'teaux" },
       "season": { "opening": "2026-12-19", "closing": "2027-04-11", "sourceURL": "https://pass.lesgets.com/ouvertures-horaires-hiver/" },
       "liveVideoURL": "https://www.youtube.com/@lesgetsTV/live",
@@ -832,7 +845,7 @@
       "avalancheMassif": 1,
       "websiteURL": "https://www.chatel.com",
       "webcamsPageURL": "https://www.chatel.com/webcams.html",
-      "alternateNames": ["Portes du Soleil", "Super-Châtel", "Pré-la-Joux", "Linga", "Vallée d'Abondance"],
+      "alternateNames": ["Super-Châtel", "Pré-la-Joux", "Linga", "Vallée d'Abondance"],
       "parking": { "latitude": 46.2542, "longitude": 6.84258 },
       "season": { "opening": "2026-12-19", "closing": "2027-04-18", "sourceURL": "https://www.chatel.com/en/skiing/ski-area-opening-dates/" },
       "webcams": [
@@ -976,7 +989,7 @@
       "avalancheMassif": 10,
       "websiteURL": "https://www.valthorens.com",
       "webcamsPageURL": "https://www.valthorens.com/webcams/",
-      "alternateNames": ["Les 3 Vallées", "Orelle", "Cime Caron", "Belleville"],
+      "alternateNames": ["Orelle", "Cime Caron", "Belleville"],
       "parking": { "latitude": 45.2984, "longitude": 6.57469, "name": "Parking P2" },
       "season": { "opening": "2026-11-21", "closing": "2027-05-02", "sourceURL": "https://www.les3vallees.com/en/live/lifts-and-trails-opening" },
       "webcams": [
@@ -1035,7 +1048,7 @@
       "avalancheMassif": 10,
       "websiteURL": "https://lesmenuires.com",
       "webcamsPageURL": "https://lesmenuires.com/fr/webcams",
-      "alternateNames": ["Saint-Martin-de-Belleville", "Les 3 Vallées", "Reberty", "La Croisette", "Les Bruyères"],
+      "alternateNames": ["Saint-Martin-de-Belleville", "Reberty", "La Croisette", "Les Bruyères"],
       "parking": { "latitude": 45.31928, "longitude": 6.53953 },
       "season": { "opening": "2026-12-05", "closing": "2027-04-18", "sourceURL": "https://lesmenuires.com/fr/domaine-skiable" },
       "webcams": [
@@ -1112,7 +1125,7 @@
       "avalancheMassif": 10,
       "websiteURL": "https://www.meribel.net",
       "webcamsPageURL": "https://www.meribel.net/informations-pratiques/webcams/",
-      "alternateNames": ["Meribel", "Méribel-Mottaret", "Méribel Village", "Les Allues", "Les 3 Vallées", "Brides-les-Bains"],
+      "alternateNames": ["Meribel", "Méribel-Mottaret", "Méribel Village", "Les Allues", "Brides-les-Bains"],
       "parking": { "latitude": 45.39233, "longitude": 6.568, "name": "Rhodos" },
       "season": { "opening": "2026-12-05", "closing": "2027-04-18", "sourceURL": "https://www.meribel.net/nos-offres-de-sejour-ski-tout-compris/ouverture-station/" },
       "webcams": [
@@ -1190,7 +1203,7 @@
       "avalancheMassif": 10,
       "websiteURL": "https://courchevel.com",
       "webcamsPageURL": "https://courchevel.com/fr/livecams/webcam/",
-      "alternateNames": ["Courchevel 1850", "Courchevel Moriond", "Courchevel 1650", "Courchevel Village", "Courchevel Le Praz", "La Tania", "Les 3 Vallées"],
+      "alternateNames": ["Courchevel 1850", "Courchevel Moriond", "Courchevel 1650", "Courchevel Village", "Courchevel Le Praz", "La Tania"],
       "season": { "opening": "2026-12-04", "closing": "2027-04-18", "sourceURL": "https://courchevel.com/en/les-evenements-de-l-hiver-a-courchevel/" },
       "webcams": [
         {
@@ -1252,7 +1265,7 @@
       "avalancheMassif": 10,
       "websiteURL": "https://www.la-plagne.com",
       "webcamsPageURL": "https://www.la-plagne.com/decouvrir-la-plagne/domaine-skiable/webcams",
-      "alternateNames": ["Paradiski", "Plagne Centre", "Belle Plagne", "Plagne Bellecôte", "Aime 2000", "Montchavin", "Les Coches", "Montalbert", "Champagny-en-Vanoise"],
+      "alternateNames": ["Plagne Centre", "Belle Plagne", "Plagne Bellecôte", "Aime 2000", "Montchavin", "Les Coches", "Montalbert", "Champagny-en-Vanoise"],
       "parking": { "latitude": 45.51078, "longitude": 6.66801 },
       "season": { "opening": "2026-12-12", "closing": "2027-04-24", "sourceURL": "https://en.la-plagne.com/discover/our-opening-information" },
       "webcams": [
@@ -1319,7 +1332,7 @@
       "avalancheMassif": 6,
       "websiteURL": "https://www.lesarcs.com",
       "webcamsPageURL": "https://www.lesarcs.com/fr/livecams-et-webcams",
-      "alternateNames": ["Paradiski", "Arc 1600", "Arc 1800", "Arc 1950", "Arc 2000", "Bourg-Saint-Maurice", "Peisey-Vallandry", "Villaroger"],
+      "alternateNames": ["Arc 1600", "Arc 1800", "Arc 1950", "Arc 2000", "Bourg-Saint-Maurice", "Peisey-Vallandry", "Villaroger"],
       "parking": { "latitude": 45.5739, "longitude": 6.83452, "name": "Parking du Mont Blanc" },
       "season": { "opening": "2026-12-12", "closing": "2027-04-24", "sourceURL": "https://www.lesarcs.com/fr/que-faire-aux-arcs/activites-dhiver-aux-arcs/ski-snowboard-aux-arcs" },
       "webcams": [
@@ -1394,7 +1407,7 @@
       "avalancheMassif": 6,
       "websiteURL": "https://www.tignes.net",
       "webcamsPageURL": "https://www.tignes.net/webcams",
-      "alternateNames": ["Tignes le Lac", "Val Claret", "Tignes 1800", "Les Brévières", "Espace Killy", "Grande Motte"],
+      "alternateNames": ["Tignes le Lac", "Val Claret", "Tignes 1800", "Les Brévières", "Grande Motte"],
       "parking": { "latitude": 45.46902, "longitude": 6.90707, "name": "Parking du Lac 3" },
       "season": { "opening": "2026-11-21", "closing": "2027-05-02", "sourceURL": "https://www.tignes.net/ouvertures-station" },
       "webcams": [
@@ -1457,7 +1470,7 @@
       "avalancheMassif": 6,
       "websiteURL": "https://www.valdisere.com",
       "webcamsPageURL": "https://www.valdisere.com/live/webcams/",
-      "alternateNames": ["Val d'Isere", "Espace Killy", "La Daille", "Le Fornet", "Bellevarde", "Solaise"],
+      "alternateNames": ["Val d'Isere", "La Daille", "Le Fornet", "Bellevarde", "Solaise"],
       "parking": { "latitude": 45.44613, "longitude": 6.97539, "name": "Face de Bellevarde" },
       "season": { "opening": "2026-11-28", "closing": "2027-05-02", "sourceURL": "https://www.valdisere.com" },
       "webcams": [
@@ -1651,7 +1664,7 @@
       "avalancheMassif": 10,
       "websiteURL": "https://www.valmorel.com",
       "webcamsPageURL": "https://www.valmorel.com/webcams/",
-      "alternateNames": ["Doucy", "Les Avanchers", "Le Grand Domaine"],
+      "alternateNames": ["Doucy", "Les Avanchers"],
       "parking": { "latitude": 45.46347, "longitude": 6.44186, "name": "Parking Exterieur Lanchette" },
       "season": { "opening": "2026-12-18", "closing": "2027-04-10", "sourceURL": "https://skipass.valmorel.com/fr/le-grand-domaine" },
       "webcams": [
@@ -1901,7 +1914,7 @@
       "avalancheMassif": 10,
       "websiteURL": "https://www.saintfrancoislongchamp.com",
       "webcamsPageURL": "https://www.saintfrancoislongchamp.com/webcam-meteo-vue-panoramique/",
-      "alternateNames": ["Saint-François", "Longchamp", "Le Grand Domaine", "Saint François Longchamp"],
+      "alternateNames": ["Saint-François", "Longchamp", "Saint François Longchamp"],
       "parking": { "latitude": 45.41708, "longitude": 6.36239, "name": "Parking Place de la Madeleine" },
       "season": { "opening": "2026-12-12", "closing": "2027-04-09", "sourceURL": "https://www.saintfrancoislongchamp.com/" },
       "webcams": [
@@ -2448,7 +2461,7 @@
       "avalancheMassif": 21,
       "websiteURL": "https://www.vars.com",
       "webcamsPageURL": "https://www.vars.com/fr/a-faire-sur-place/infolive/webcam/",
-      "alternateNames": ["La Forêt Blanche", "Vars Les Claux", "Sainte-Marie", "Saint-Marcellin"],
+      "alternateNames": ["Vars Les Claux", "Sainte-Marie", "Saint-Marcellin"],
       "parking": { "latitude": 44.57998, "longitude": 6.6842, "name": "Parking La Mayt" },
       "season": { "opening": "2026-12-05", "closing": "2027-04-11", "sourceURL": "https://www.vars.com/fr/a-faire-sur-place/infolive/bulletin-ouverture/" },
       "webcams": [
@@ -2508,7 +2521,7 @@
       "avalancheMassif": 20,
       "websiteURL": "https://www.risoul.com",
       "webcamsPageURL": "https://www.risoul.com/webcams.html",
-      "alternateNames": ["Risoul 1850", "La Forêt Blanche"],
+      "alternateNames": ["Risoul 1850"],
       "parking": { "latitude": 44.62408, "longitude": 6.63519 },
       "season": { "opening": "2026-12-12", "closing": "2027-04-11", "sourceURL": "https://www.risoul.com/le-domaine-skiable-de-risoul-la-foret-blanche.html" },
       "webcams": [
@@ -2629,7 +2642,7 @@
       "avalancheMassif": 21,
       "websiteURL": "https://www.praloup.com",
       "webcamsPageURL": "https://www.praloup.com/webcams/",
-      "alternateNames": ["Pra-Loup", "Pra Loup 1500", "Pra Loup 1600", "Les Molanes", "Uvernet-Fours", "Espace Lumière"],
+      "alternateNames": ["Pra-Loup", "Pra Loup 1500", "Pra Loup 1600", "Les Molanes", "Uvernet-Fours"],
       "parking": { "latitude": 44.36767, "longitude": 6.60656 },
       "season": { "opening": "2026-12-12", "closing": "2027-04-04", "sourceURL": "https://www.praloup.com" },
       "webcams": [
@@ -3935,7 +3948,7 @@
       "avalancheMassif": 1,
       "websiteURL": "https://www.lescarroz.com",
       "webcamsPageURL": "https://www.lescarroz.com/webcams/",
-      "alternateNames": ["Les Carroz-d'Arâches", "Carroz", "Grand Massif", "Arâches-la-Frasse"],
+      "alternateNames": ["Les Carroz-d'Arâches", "Carroz", "Arâches-la-Frasse"],
       "parking": { "latitude": 46.02459, "longitude": 6.64533 },
       "season": { "opening": "2026-12-12", "closing": "2027-04-11", "sourceURL": "https://www.lescarroz.com/domaine-skiable/" },
       "webcams": [
@@ -4105,7 +4118,7 @@
       "avalancheMassif": 1,
       "websiteURL": "https://www.leman-mountains-explore.com/decouvrir/les-stations/station-dabondance/",
       "webcamsPageURL": "https://www.leman-mountains-explore.com/en-direct-infos-stations/webcams/",
-      "alternateNames": ["Vallée d'Abondance", "Portes du Soleil", "L'Essert"],
+      "alternateNames": ["Vallée d'Abondance", "L'Essert"],
       "parking": { "latitude": 46.27616, "longitude": 6.72121 },
       "season": { "opening": "2026-12-19", "closing": "2027-03-28", "sourceURL": "https://www.leman-mountains-explore.com/decouvrir/les-stations/station-dabondance/" },
       "webcams": [
@@ -4135,7 +4148,7 @@
       "avalancheMassif": 2,
       "websiteURL": "https://www.prazsurarly.com",
       "webcamsPageURL": "https://www.prazsurarly.com/fr/webcams",
-      "alternateNames": ["Praz sur Arly", "Flumet", "Val d'Arly", "Espace Diamant"],
+      "alternateNames": ["Praz sur Arly", "Flumet", "Val d'Arly"],
       "parking": { "latitude": 45.84011, "longitude": 6.58165 },
       "season": { "opening": "2026-12-19", "closing": "2027-03-29", "sourceURL": "https://www.prazsurarly.com/fr/le-domaine-skiable" },
       "webcams": [
@@ -4200,7 +4213,7 @@
       "avalancheMassif": 5,
       "websiteURL": "https://www.valdarly-montblanc.com/villages-stations/crest-voland-cohennoz/",
       "webcamsPageURL": "https://www.valdarly-montblanc.com/webcams/",
-      "alternateNames": ["Crest-Voland", "Crest Voland", "Cohennoz", "Val d'Arly", "Espace Diamant"],
+      "alternateNames": ["Crest-Voland", "Crest Voland", "Cohennoz", "Val d'Arly"],
       "parking": { "latitude": 45.785, "longitude": 6.50055, "name": "Parking du Cernix" },
       "season": { "opening": "2026-12-19", "closing": "2027-04-03", "sourceURL": "https://www.valdarly-montblanc.com/villages-stations/crest-voland-cohennoz/" },
       "webcams": [
@@ -4251,7 +4264,7 @@
       "avalancheMassif": 5,
       "websiteURL": "https://www.valdarly-montblanc.com/villages-stations/notre-dame-de-bellecombe/",
       "webcamsPageURL": "https://www.valdarly-montblanc.com/webcams/",
-      "alternateNames": ["Notre Dame de Bellecombe", "Mont Rond", "Val d'Arly", "Espace Diamant"],
+      "alternateNames": ["Notre Dame de Bellecombe", "Mont Rond", "Val d'Arly"],
       "season": { "opening": "2026-12-19", "closing": "2027-04-03", "sourceURL": "https://www.valdarly-montblanc.com/villages-stations/notre-dame-de-bellecombe/" },
       "webcams": [
         {
@@ -4530,7 +4543,7 @@
       "avalancheMassif": 9,
       "websiteURL": "https://la-toussuire.com",
       "webcamsPageURL": "https://la-toussuire.com/info-live/webcams/",
-      "alternateNames": ["Toussuire", "Les Sybelles", "Fontcouverte-la-Toussuire"],
+      "alternateNames": ["Toussuire", "Fontcouverte-la-Toussuire"],
       "season": { "opening": "2026-12-12", "closing": "2027-04-09", "sourceURL": "https://la-toussuire.com" },
       "webcams": [
         {
@@ -4587,7 +4600,7 @@
       "avalancheMassif": 9,
       "websiteURL": "https://www.le-corbier.com",
       "webcamsPageURL": "https://www.le-corbier.com/webcams/",
-      "alternateNames": ["Corbier", "Les Sybelles", "Villarembert"],
+      "alternateNames": ["Corbier", "Villarembert"],
       "parking": { "latitude": 45.24008, "longitude": 6.26921 },
       "season": { "opening": "2026-12-12", "closing": "2027-04-09", "sourceURL": "https://www.le-corbier.com" },
       "webcams": [
@@ -4634,7 +4647,7 @@
       "avalancheMassif": 9,
       "websiteURL": "https://www.saintsorlindarves.com",
       "webcamsPageURL": "https://www.saintsorlindarves.com/webcams",
-      "alternateNames": ["Saint Sorlin d'Arves", "St Sorlin d'Arves", "Saint-Sorlin", "Les Sybelles"],
+      "alternateNames": ["Saint Sorlin d'Arves", "St Sorlin d'Arves", "Saint-Sorlin"],
       "season": { "opening": "2026-12-12", "closing": "2027-04-09", "sourceURL": "https://www.sybelles.ski" },
       "webcams": [
         {
@@ -4692,7 +4705,7 @@
       "avalancheMassif": 9,
       "websiteURL": "https://www.sja73.com",
       "webcamsPageURL": "https://www.sja73.com/webcams.html",
-      "alternateNames": ["Saint Jean d'Arves", "St Jean d'Arves", "La Chal", "Les Sybelles"],
+      "alternateNames": ["Saint Jean d'Arves", "St Jean d'Arves", "La Chal"],
       "season": { "opening": "2026-12-12", "closing": "2027-04-09", "sourceURL": "https://www.sja73.com/domaine-skiable-sybelles.html" },
       "webcams": [
         {
@@ -5686,7 +5699,7 @@
       "avalancheMassif": 22,
       "websiteURL": "https://www.valdallos.com",
       "webcamsPageURL": "https://www.valdallos.com/webcams.html",
-      "alternateNames": ["Val d'Allos", "Val d'Allos - La Foux", "La Foux", "Foux d'Allos", "Allos 1800", "Espace Lumière"],
+      "alternateNames": ["Val d'Allos", "Val d'Allos - La Foux", "La Foux", "Foux d'Allos", "Allos 1800"],
       "parking": { "latitude": 44.29408, "longitude": 6.56723 },
       "season": { "opening": "2026-12-12", "closing": "2027-04-04", "sourceURL": "https://www.valdallos.com/les-stations-de-ski-du-val-d-allos.html" },
       "webcams": [

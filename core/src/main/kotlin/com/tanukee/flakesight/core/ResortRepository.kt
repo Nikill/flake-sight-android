@@ -12,7 +12,11 @@ import java.util.Locale
  * `ResortCatalog.json` is copied from the iOS repository and never edited here
  * (see IOS_SYNC.md).
  */
-class ResortRepository(val resorts: List<Resort>) {
+class ResortRepository(
+    val resorts: List<Resort>,
+    /** Resorts linked into one ski area ([SkiArea]), from the bundled catalogue only: a catalogue update does not carry them. */
+    val skiAreas: List<SkiArea> = emptyList(),
+) {
 
     fun resort(withId: String): Resort? = resorts.firstOrNull { it.id == withId }
 
@@ -78,7 +82,7 @@ class ResortRepository(val resorts: List<Resort>) {
 
         /** Decodes a catalogue in the format of `ResortCatalog.json`. */
         fun fromJson(text: String): ResortRepository =
-            ResortRepository(json.decodeFromString<ResortCatalog>(text).resorts)
+            json.decodeFromString<ResortCatalog>(text).let { ResortRepository(it.resorts, it.skiAreas.orEmpty()) }
 
         /**
          * The catalogue bundled with the app. Anything shown to the user starts from
@@ -97,4 +101,5 @@ class ResortRepository(val resorts: List<Resort>) {
 internal data class ResortCatalog(
     val version: Int,
     val resorts: List<Resort>,
+    val skiAreas: List<SkiArea>? = null,
 )

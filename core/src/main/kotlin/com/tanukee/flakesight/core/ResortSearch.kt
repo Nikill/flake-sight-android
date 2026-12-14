@@ -76,20 +76,28 @@ object ResortSearch {
      * [resorts] that match [searchText], the best matches first and in the given
      * order within each rank. Everything, in order, for an empty query.
      */
-    fun results(resorts: Iterable<Resort>, searchText: String): List<Resort> {
+    fun results(resorts: Iterable<Resort>, searchText: String, otherNames: Map<String, List<String>> = emptyMap()): List<Resort> {
         val all = resorts.toList()
         val query = SearchText(searchText)
         if (query.isEmpty) return all
-        val ranked = all.mapNotNull { resort -> rank(resort, query, allowingTypos = false)?.let { resort to it } }
-        val found = ranked.ifEmpty { all.mapNotNull { resort -> rank(resort, query, allowingTypos = true)?.let { resort to it } } }
+        fun ranked(allowingTypos: Boolean) = all.mapNotNull { resort ->
+            rank(resort, query, otherNames[resort.id].orEmpty(), allowingTypos = allowingTypos)?.let { resort to it }
+        }
+        val found = ranked(allowingTypos = false).ifEmpty { ranked(allowingTypos = true) }
         // `sortedBy` is stable, so each rank keeps the list's order.
         return found.sortedBy { it.second }.map { it.first }
     }
 
     /** How [resort] matches [query], `null` when it does not. */
-    internal fun rank(resort: Resort, query: SearchText, includingWebcams: Boolean = true, allowingTypos: Boolean): Rank? {
+    internal fun rank(
+        resort: Resort,
+        query: SearchText,
+        otherNames: List<String> = emptyList(),
+        includingWebcams: Boolean = true,
+        allowingTypos: Boolean,
+    ): Rank? {
         val name = SearchText(resort.name)
-        val alternateNames = resort.alternateNames.orEmpty().map(::SearchText)
+        val alternateNames = (resort.alternateNames.orEmpty() + otherNames).map(::SearchText)
         if (name.compact.startsWith(query.compact)) return Rank.NAME
         if (alternateNames.any { it.compact.startsWith(query.compact) }) return Rank.ALTERNATE_NAME
         val fields = listOf(name) + alternateNames + SearchText(resort.region) +
@@ -166,4 +174,5 @@ object ResortSearch {
 }
 
 /** The resorts the search finds, best matches first; see [ResortSearch]. */
-fun Iterable<Resort>.matching(searchText: String): List<Resort> = ResortSearch.results(this, searchText)
+fun Iterable<Resort>.matching(searchText: String, otherNames: Map<String, List<String>> = emptyMap()): List<Resort> =
+    ResortSearch.results(this, searchText, otherNames)

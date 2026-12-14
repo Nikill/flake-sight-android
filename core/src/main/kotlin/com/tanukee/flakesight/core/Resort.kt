@@ -73,10 +73,10 @@ data class Resort(
      * [matching] on the whole catalogue, which only allows them when nothing
      * matches as typed.
      */
-    fun matches(searchText: String, includingWebcams: Boolean = true): Boolean {
+    fun matches(searchText: String, includingWebcams: Boolean = true, otherNames: List<String> = emptyList()): Boolean {
         val query = SearchText(searchText)
         if (query.isEmpty) return true
-        return ResortSearch.rank(this, query, includingWebcams, allowingTypos = false) != null
+        return ResortSearch.rank(this, query, otherNames, includingWebcams, allowingTypos = false) != null
     }
 
     /** Straight-line distance in metres from a point to the resort centre. */

@@ -90,7 +90,7 @@ fun ResortRepository.applying(update: CatalogUpdate, catalogVersion: String = Ca
             if (resorts[index].webcams.all { it.id in keptIDs }) resorts[index] = resort
         }
     }
-    return ResortRepository(resorts)
+    return ResortRepository(resorts, skiAreas)
 }
 
 /**

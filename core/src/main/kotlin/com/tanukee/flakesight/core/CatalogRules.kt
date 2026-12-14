@@ -104,6 +104,35 @@ object CatalogRules {
     /** Resorts catalogued before the webcam cap, which keep their views. */
     internal val resortsAboveTheCap: Set<String> = setOf("les-saisies", "les-7-laux")
 
+    /**
+     * Everything wrong with the catalogue's ski areas, in words; empty when they
+     * are fit to show. Each area has a unique ID, a name and at least two member
+     * resorts, all catalogued, and a resort belongs to one area at most, so its
+     * screen has one neighbours section.
+     */
+    fun problems(skiAreas: List<SkiArea>, resorts: List<Resort>): List<String> {
+        val problems = mutableListOf<String>()
+        val resortIDs = resorts.map { it.id }.toSet()
+        val areaIDs = mutableSetOf<String>()
+        val areaOfResort = mutableMapOf<String, String>()
+        for (area in skiAreas) {
+            fun check(condition: Boolean, problem: () -> String) {
+                if (!condition) problems += "ski area ${area.id}: ${problem()}"
+            }
+            check(areaIDs.add(area.id)) { "duplicate ID" }
+            check(area.name.isNotBlank()) { "no name" }
+            check(area.resortIDs.toSet().size == area.resortIDs.size) { "a resort is listed twice" }
+            check(area.resortIDs.toSet().size >= 2) { "fewer than two resorts" }
+            for (id in area.resortIDs) {
+                check(id in resortIDs) { "unknown resort $id" }
+                val other = areaOfResort[id]
+                if (other != null && other != area.id) check(false) { "$id is already in $other" }
+                areaOfResort[id] = area.id
+            }
+        }
+        return problems
+    }
+
     /** Everything wrong with [resort], in words; empty when it is fit to show. */
     fun problems(resort: Resort): List<String> {
         val problems = mutableListOf<String>()

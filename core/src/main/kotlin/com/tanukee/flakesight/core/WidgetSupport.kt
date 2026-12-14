@@ -33,13 +33,15 @@ object WidgetWebcamResolver {
  * resorts without a match are left out. Port of `WebcamEntityQuery`.
  *
  * Matches webcam names, and every webcam of a resort whose name, alternate
- * names or region match, so "Sept Laux" lists all Les 7 Laux webcams. A blank
+ * names, ski area or region match, so "Sept Laux" lists all Les 7 Laux webcams,
+ * "Paradiski" those of La Plagne and Les Arcs. A blank
  * search lists every webcam.
  */
 fun ResortRepository.widgetWebcams(searchText: String): List<Pair<Resort, List<Webcam>>> {
     val query = searchText.trim()
+    val skiAreaNames = skiAreaNamesByResort
     return resorts.mapNotNull { resort ->
-        val resortMatches = resort.matches(query, includingWebcams = false)
+        val resortMatches = resort.matches(query, includingWebcams = false, skiAreaNames[resort.id].orEmpty())
         val webcams = resort.webcams.filter { resortMatches || it.name.searchContains(query) }
         webcams.takeIf { it.isNotEmpty() }?.let { resort to it }
     }
