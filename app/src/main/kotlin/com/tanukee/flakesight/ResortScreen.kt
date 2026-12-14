@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.tanukee.flakesight.core.DeepLink
 import com.tanukee.flakesight.core.ShareCard
+import com.tanukee.flakesight.core.SkiAreaNeighbours
 import com.tanukee.flakesight.core.ResortSeason
 import java.time.Instant
 import java.time.LocalDate
@@ -139,6 +140,12 @@ fun ResortScreen(
     featuredWebcamID: String? = null,
     /** Puts a webcam at the top, or with `null` brings back the screen's own order. */
     onFeatureWebcam: (String?) -> Unit = {},
+    /** The other resorts of its ski area, shown at the bottom (D33). */
+    neighbours: SkiAreaNeighbours? = null,
+    /** Every resort's featured webcam, for the ski area's thumbnails. */
+    featuredWebcamIDs: Map<String, String> = emptyMap(),
+    onOpenResort: (Resort) -> Unit = {},
+    onOpenWebcam: (Resort, Webcam) -> Unit = { _, _ -> },
 ) {
     val cards = remember(resort.id) { mutableStateMapOf<String, ImageState>() }
     // Reordered only once every card has settled, so cards do not shuffle while the screen fills up.
@@ -253,6 +260,11 @@ fun ResortScreen(
             items(webcams.drop(1), key = { it.id }) { webcam ->
                 FeaturableWebcam(webcam, featuredWebcamID, onFeatureWebcam, onSelectWebcam, Modifier.animateItem()) { modifier ->
                     WebcamCard(webcam, resort, cards[webcam.id] ?: ImageState(), webcam.id == featuredWebcamID, modifier)
+                }
+            }
+            if (neighbours != null) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "skiArea") {
+                    SkiAreaSection(neighbours, featuredWebcamIDs, onOpenResort, onOpenWebcam, Modifier.padding(top = 8.dp))
                 }
             }
         }

@@ -322,4 +322,5 @@
     <string name="powder_expected_summit_by">%1$s prévus au sommet d\'ici %2$s</string>
     <string name="powder_expected_by">%1$s prévus d\'ici %2$s</string>
     <string name="privacy_powder_alerts">Si vous activez les alertes poudreuse, votre téléphone vérifie les prévisions de vos stations favorites quelques fois par jour en arrière-plan, avec les mêmes requêtes à Open-Meteo, et prépare lui-même les notifications. Vos réglages d\'alerte et les chutes de neige déjà annoncées sont stockés uniquement sur votre appareil.</string>
+    <string name="ski_area">Domaine %1$s</string>
 </resources>

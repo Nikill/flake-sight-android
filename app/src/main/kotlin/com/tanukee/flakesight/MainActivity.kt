@@ -78,6 +78,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import androidx.glance.appwidget.updateAll
 import com.tanukee.flakesight.core.DeepLink
+import com.tanukee.flakesight.core.neighbours
+import com.tanukee.flakesight.core.skiAreaNamesByResort
 import android.net.Uri
 import android.provider.Settings
 import com.tanukee.flakesight.core.Coordinate
@@ -290,7 +292,7 @@ fun ResortBrowser(
     // The repository changes when content is withdrawn or comes back.
     val visibleResorts = remember(repository, favorites, favoritesOnTop, sortOrder, sortLocation, snowTotals, searchText) {
         repository.sortedResorts(sortOrder, favorites.map { it.resortID }, favoritesOnTop, sortLocation, snowTotals)
-            .matching(searchText)
+            .matching(searchText, repository.skiAreaNamesByResort)
     }
     // A change that could not be saved is said, not silently dropped (`FavoritesSaveFailure` on iOS).
     var saveFailure by remember { mutableStateOf<String?>(null) }
@@ -360,6 +362,15 @@ fun ResortBrowser(
         onOpenForecast = { isShowingForecast = true },
         featuredWebcamID = featuredWebcamIDs[resort.id],
         onFeatureWebcam = { changeFeaturedWebcam(resort, it) },
+        neighbours = repository.neighbours(resort),
+        featuredWebcamIDs = featuredWebcamIDs,
+        onOpenResort = selectResort,
+        onOpenWebcam = { other, otherWebcam ->
+            // Back from the webcam returns to its own resort.
+            selectedResortID = other.id
+            selectedWebcamID = otherWebcam.id
+            isShowingForecast = false
+        },
     )
 
     /** The webcam or the advanced weather, over its resort; Back returns to the resort. */

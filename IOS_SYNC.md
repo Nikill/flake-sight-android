@@ -6,12 +6,12 @@ The iOS app ([Nikill/ski-patrol](https://github.com/Nikill/ski-patrol)) is the r
 
 | Field | Value |
 |---|---|
-| iOS commit last synced | `fcaf6c0` (main, "Merge pull request #153 from Nikill/dev", the same tree as dev `85d4b6f`), version 1.6 |
-| Synced on | 2026-12-13 |
+| iOS commit last synced | `3097f76` (dev, "Merge pull request #156 from Nikill/feature/ski-area-webcams"), version 1.6 |
+| Synced on | 2026-12-14 |
 
 Each sync reads the iOS commits after this one, ports what applies to Android, then updates this table in the same pull request.
 
-This sync ported the `CHANGELOG.md` entries of 1.5 and 1.6. `main` had caught up with `dev`; the next sync reads `dev` again if it moves ahead.
+This sync ported the `CHANGELOG.md` entries of 1.5 and 1.6, up to the ski areas (#156) on `dev`, ahead of `main`. The next sync reads `dev` again.
 
 Left for a decision of the developer, not ported yet: resorts in the system search (Spotlight, #114; Android has no system-wide app search of the same kind, App Search or launcher shortcuts would be the nearest), driving times by car from Apple Maps (#137; Google's Routes API needs a key and a paid account), and the map-first home with the list in a sheet on phones (#97, a large change of the phone layout). Apple-only or parked: the CarPlay card width, the Watch complication's night schedule, the smooth sheet drag fix.
 
@@ -36,6 +36,7 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 | `CurrentWeather`, `SnowMapLayer`, `SnowBand.Scale` | Ported | in `SnowTotals.kt`: Weather Now and Snow Depth layers; `CurrentWeatherTests` and the new `SnowBandTests` ported |
 | `ShareCard`, `DeepLink.resortURL` | Ported | `core/.../ShareCard.kt` gives the values, the app writes the lines and draws the 1080 x 1350 image (`ShareMenu.kt`, `ShareCardImage`) shared through a `FileProvider`. The resort links open the app through an App Links filter, verified once tanukee.com serves `/.well-known/assetlinks.json` for the app. `ShareCardTests` and the new `WidgetSupportTests` ported, `linesReadInFrench` is the app's strings |
 | `PowderAlert`, `PowderAlertSettings`, `PowderEpisode`, `PowderAlertLog` | Ported | `core/.../PowderAlert.kt`, the log as JSON in the app's preferences; settings under About (`PowderAlertSettingsScreen.kt`), `PowderAlertWorker` every three hours, after the afternoon capture and when the app opens, notifications in `PowderAlerts.kt`. `PowderAlertTests` ported, the wording tests check the values the sentence reads |
+| `SkiArea`, `SkiAreaNeighbours`, `neighbours`, `skiAreaNamesByResort`, `CatalogRules.problems(in:resorts:)` | Ported | `core/.../SkiArea.kt`; the areas ride with the repository through withdrawals and updates; the search and the widget's webcam picker find a resort by its area's name. The section at the bottom of the resort screen is `SkiAreaSection.kt`. `SkiAreaTests` ported but for `spotlightKeepsTheAreaName` (Spotlight not ported) |
 | `ResortRepository` (bundled, lookup, search, `sortedResorts`) | Partly | `sortedResorts` for every order with "Favourites on Top", the position as a `Coordinate` instead of `CLLocation`; `available()` is the app's `availableRepository` (the bundled catalogue `removing` the stored list); `resortsByFavorites` (CarPlay, Watch) not yet |
 | `DisabledContent`, `DisabledContentLoader`, `ResortRepository.removing` | Ported | `core/.../DisabledContent.kt`: `DisabledContentStore` keeps the last list in the app's files instead of the App Group; the app refreshes it each time it comes to the foreground and redraws the widget when it changed. The list, the widget, its settings and the background capture start from it |
 | `DisabledContentTests` | Ported | `sharedStateStoresTheList` becomes a file round trip; `watchPayloadCarriesTheList` with Wear OS |
