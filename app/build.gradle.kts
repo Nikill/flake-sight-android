@@ -48,6 +48,9 @@ android {
             signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The native libraries' symbols go into the bundle, so Play Console can read native crashes and ANRs
+            // (the libraries come from dependencies such as Maps). The R8 mapping file is included on its own.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         }
     }
 
