@@ -357,13 +357,23 @@ private fun depthLabel(depth: SnowDepthReading.Depth, locale: Locale): String {
     return stringResource(R.string.depth_figure_cm, if (depth.isLowerBound) "$number+" else number)
 }
 
-/** "▲ 105 ▼ 60 cm", or "▲ 125+ ▼ 105 cm" above the bulletin's altitudes, for the resort rows. */
+/**
+ * "Summit 105 · Base 60 cm", or "Summit 125+ · Base 105 cm" above the bulletin's
+ * altitudes, for the resort rows. Words rather than the strip's triangles, which
+ * read as a rise and a fall in running text (iOS #135).
+ */
 @Composable
 internal fun compactSnowDepth(reading: SnowDepthReading, locale: Locale): String {
     val number = java.text.NumberFormat.getIntegerInstance(locale)
-    val figures = reading.levels.joinToString(" ") { level ->
+    val summit = stringResource(R.string.depth_summit, "%s")
+    val base = stringResource(R.string.depth_base, "%s")
+    val figures = reading.levels.joinToString(" · ") { level ->
         val figure = number.format(level.depth.centimetres) + if (level.depth.isLowerBound) "+" else ""
-        "${levelArrow(level.level)} $figure"
+        when (level.level) {
+            is ForecastLevel.Summit -> summit.format(figure)
+            is ForecastLevel.Village -> base.format(figure)
+            ForecastLevel.ResortCentre -> figure
+        }
     }
     return stringResource(R.string.depth_figure_cm, figures)
 }

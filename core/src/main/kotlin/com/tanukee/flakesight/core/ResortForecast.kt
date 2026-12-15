@@ -129,3 +129,28 @@ data class ResortForecast(val resortID: String, val levels: List<LevelForecast>,
         return levels.map { it.level to DailyForecast.centimetres(it.recentSnowfall!!) }
     }
 }
+
+/**
+ * The snow a list line or a shared image announces: "Snow expected: 17 cm at
+ * the summit by Sun". The app writes the sentence. Port of the values behind
+ * `ResortForecast.snowSummary`.
+ */
+data class SnowSummary(
+    /** The level that speaks, the snowiest, the summit first when tied. */
+    val level: ForecastLevel,
+    /** Whole centimetres over the snowy days, one or more. */
+    val centimetres: Int,
+    /** The last day snow is expected, in the resort's time zone. */
+    val lastDay: LocalDate,
+) {
+    val isSummit: Boolean get() = level is ForecastLevel.Summit
+}
+
+/** What to say about the coming snow, or `null` when no level expects a centimetre. */
+fun ResortForecast.snowSummary(): SnowSummary? {
+    val level = levels.maxByOrNull { it.snowTotal } ?: return null
+    val snowyDays = level.days.filter { it.isSnowExpected }
+    val lastDay = snowyDays.lastOrNull() ?: return null
+    val amount = DailyForecast.centimetres(snowyDays.sumOf { it.snowfall }) ?: return null
+    return SnowSummary(level.level, amount, lastDay.date)
+}

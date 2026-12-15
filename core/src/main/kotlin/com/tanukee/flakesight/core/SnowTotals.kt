@@ -17,8 +17,12 @@ data class SnowTotals(val entries: Map<String, Entry>, val fetchedAt: Instant) {
         FORECAST("forecast", ForecastService.DAY_COUNT),
     }
 
-    /** One resort's totals, in centimetres. */
-    data class Entry(val recent: Double, val forecast: Double) {
+    /**
+     * One resort's totals, in centimetres, and the sky there now, which rides on
+     * the same request ([ForecastService.snowTotals]); `null` when Open-Meteo sent
+     * no current weather code: the totals still count.
+     */
+    data class Entry(val recent: Double, val forecast: Double, val current: CurrentWeather? = null) {
         operator fun get(kind: Kind): Double = when (kind) {
             Kind.RECENT -> recent
             Kind.FORECAST -> forecast
@@ -32,13 +36,18 @@ data class SnowTotals(val entries: Map<String, Entry>, val fetchedAt: Instant) {
     fun centimetres(kind: Kind, resortID: String): Int? = amount(kind, resortID)?.let(DailyForecast::centimetres)
 
     /** The step of the map's scale for the resort, or `null` when it was not fetched. */
-    fun band(kind: Kind, resortID: String): SnowBand? = amount(kind, resortID)?.let(SnowBand::of)
+    fun band(kind: Kind, resortID: String): SnowBand? = amount(kind, resortID)?.let { SnowBand.of(it) }
+
+    /** The sky at the resort now, for the map's Weather Now layer, or `null` when it was not fetched. */
+    fun currentWeather(resortID: String): CurrentWeather? = entries[resortID]?.current
 }
 
 /**
- * The step of the map's snow scale a total falls in. One scale serves both the
- * recent and the forecast totals, so the legend stays put when the map
- * switches between them. Port of `SnowBand`; the colours are the app's.
+ * The step of the map's snow scale an amount falls in. The fall scale serves
+ * both the recent and the forecast totals, so the legend stays put when the map
+ * switches between them; the depth scale serves the snow on the ground, which
+ * runs to metres. Both share the five steps. Port of `SnowBand`; the colours
+ * are the app's.
  */
 enum class SnowBand {
     /** Under a centimetre: what the rows and pins show as no snow. */
@@ -48,19 +57,26 @@ enum class SnowBand {
     HEAVY,
     DEEP;
 
+    /** What the amount measures, which sets where each step starts. */
+    enum class Scale(internal val lowerBounds: List<Int>) {
+        /** Snow falling over a few days ([SnowTotals]). */
+        FALL(listOf(0, DailyForecast.SNOW_THRESHOLD, 10, 30, 50)),
+
+        /** Snow on the ground ([SnowDepthReading]). */
+        DEPTH(listOf(0, 1, 50, 100, 200)),
+    }
+
     /** The first whole centimetre of the step. */
-    val lowerBound: Int get() = LOWER_BOUNDS[ordinal]
+    fun lowerBound(scale: Scale = Scale.FALL): Int = scale.lowerBounds[ordinal]
 
     /** The last whole centimetre of the step, `null` for the top one. */
-    val upperBound: Int? get() = LOWER_BOUNDS.getOrNull(ordinal + 1)?.minus(1)
+    fun upperBound(scale: Scale = Scale.FALL): Int? = scale.lowerBounds.getOrNull(ordinal + 1)?.minus(1)
 
     companion object {
-        private val LOWER_BOUNDS = listOf(0, DailyForecast.SNOW_THRESHOLD, 10, 30, 50)
-
-        /** The step for a total, judged on the whole centimetre shown, so a pin reading "10 cm" is never coloured as "1 to 9 cm". */
-        fun of(centimetres: Double): SnowBand {
+        /** The step for an amount, judged on the whole centimetre shown, so a pin reading "10 cm" is never coloured as "1 to 9 cm". */
+        fun of(centimetres: Double, scale: Scale = Scale.FALL): SnowBand {
             val shown = DailyForecast.wholeNumber(kotlin.math.max(centimetres, 0.0))
-            return entries[LOWER_BOUNDS.indexOfLast { shown >= it }.coerceAtLeast(0)]
+            return entries[scale.lowerBounds.indexOfLast { shown >= it }.coerceAtLeast(0)]
         }
     }
 }
@@ -99,5 +115,57 @@ enum class ResortSortOrder(val rawValue: String) {
     companion object {
         /** The stored order, or [NAME] for one this version does not know. */
         fun fromRawValue(raw: String?): ResortSortOrder = entries.firstOrNull { it.rawValue == raw } ?: NAME
+    }
+}
+
+/**
+ * The sky at a resort right now, for the map's Weather Now layer: the condition
+ * Open-Meteo reports for the current quarter hour at the resort's
+ * [snowRankingLevel], and whether the sun is up there, so a clear night shows a
+ * moon rather than a sun. Port of `CurrentWeather`; the pictograms and the
+ * sentence are the app's.
+ */
+data class CurrentWeather(val condition: WeatherCondition, val isDay: Boolean) {
+    companion object {
+        /** From Open-Meteo's `current` block; `null` without a weather code. A missing `is_day` reads as day. */
+        fun of(wmoCode: Int?, isDay: Int?): CurrentWeather? =
+            wmoCode?.let { CurrentWeather(WeatherCondition.fromWmoCode(it), isDay != 0) }
+    }
+}
+
+/**
+ * What the map's layer paints on each resort: one of the two snow totals, the
+ * snow on the ground at the summit from the avalanche bulletin, or the sky there
+ * right now. [rawValue] is stored under the iOS key; the two totals keep the raw
+ * values [SnowTotals.Kind] stored before. Port of `SnowMapLayer`; the legend's
+ * words are the app's.
+ */
+enum class SnowMapLayer(val rawValue: String) {
+    FORECAST("forecast"),
+    RECENT("recent"),
+    DEPTH("depth"),
+    WEATHER("weather");
+
+    /** The total the layer reads, `null` for the depth and the weather. */
+    val totalsKind: SnowTotals.Kind?
+        get() = when (this) {
+            FORECAST -> SnowTotals.Kind.FORECAST
+            RECENT -> SnowTotals.Kind.RECENT
+            DEPTH, WEATHER -> null
+        }
+
+    /** Whether the layer needs [ForecastService.snowTotals]: the two totals and the weather, which rides on the same request. */
+    val readsSnowTotals: Boolean get() = this != DEPTH
+
+    /** The scale the layer's colours follow, `null` for the weather, drawn as pictograms. */
+    val scale: SnowBand.Scale?
+        get() = when (this) {
+            FORECAST, RECENT -> SnowBand.Scale.FALL
+            DEPTH -> SnowBand.Scale.DEPTH
+            WEATHER -> null
+        }
+
+    companion object {
+        fun fromRawValue(raw: String?): SnowMapLayer? = entries.firstOrNull { it.rawValue == raw }
     }
 }

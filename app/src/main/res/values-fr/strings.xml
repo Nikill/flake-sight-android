@@ -5,7 +5,6 @@
         <item quantity="one">%d webcam</item>
         <item quantity="other">%d webcams</item>
     </plurals>
-    <string name="forecast_only">Prévisions uniquement</string>
 
     <string name="search_prompt">Station, région ou webcam</string>
     <string name="clear_search">Effacer la recherche</string>
@@ -41,11 +40,9 @@
 
     <string name="back">Retour</string>
     <string name="website">Site web</string>
-    <string name="no_webcams">Aucune webcam</string>
     <string name="season_opening_planned">Ouverture prévue le %1$s</string>
     <string name="season_planned_until">Saison prévue jusqu\'au %1$s</string>
     <string name="season_ended">Saison terminée le %1$s</string>
-    <string name="no_webcams_description">Cette station ne publie pas encore de webcam que Flake Sight peut afficher.</string>
 
     <string name="add_to_favourites">Ajouter aux favoris</string>
     <string name="remove_from_favourites">Retirer des favoris</string>
@@ -249,7 +246,7 @@
     <string name="privacy_tanukee">À chaque ouverture, l\'app télécharge depuis tanukee.com, le site du développeur, trois courts fichiers : les stations ajoutées depuis la sortie de cette version, la liste des webcams qui ne sont plus affichées, et les hauteurs de neige des bulletins d\'avalanche de Météo-France. Les requêtes ne contiennent rien sur vous. Comme pour tout site web, l\'hébergeur de tanukee.com peut voir votre adresse IP et l\'heure de votre requête, et le développeur ne les utilise pas.</string>
     <string name="privacy_storage">Les images téléchargées sont mises en cache sur votre appareil pour limiter le trafic réseau. La dernière image affichée par le widget, et les images des webcams de vos stations favorites prises vers 16:00, sont conservées dans le stockage de l\'app pour pouvoir être affichées plus tard. Toutes sont supprimées lorsque vous supprimez l\'app.</string>
     <string name="privacy_questions">Les questions sur cette politique peuvent être envoyées à %1$s.</string>
-    <string name="privacy_last_updated">Dernière mise à jour : 25 novembre 2026</string>
+    <string name="privacy_last_updated">Dernière mise à jour : 13 décembre 2026</string>
     <string name="privacy_online">La lire sur tanukee.com</string>
 
     <string name="error_no_snapshot">Aucune image n\'est disponible pour cette webcam.</string>
@@ -258,4 +255,72 @@
     <string name="error_bad_status_code">Le serveur de la webcam a renvoyé une erreur (%1$d).</string>
     <string name="error_not_an_image">Le serveur de la webcam n\'a pas renvoyé d\'image.</string>
     <string name="error_unreachable">Le serveur de la webcam est injoignable.</string>
+    <string name="depth_summit">Sommet %1$s</string>
+    <string name="depth_base">Bas %1$s</string>
+    <string name="sorted_by_name">Trié par nom</string>
+    <string name="sorted_by_distance">Trié par distance à vol d\'oiseau</string>
+    <string name="sorted_by_snow_forecast">Trié par neige prévue sur les %1$d prochains jours</string>
+    <string name="sorted_by_recent_snow">Trié par neige tombée sur les %1$d derniers jours</string>
+    <string name="figure_expected">prévus</string>
+    <string name="figure_fallen">tombés</string>
+    <string name="as_the_crow_flies">%1$s à vol d\'oiseau</string>
+    <string name="no_webcam_yet">Pas encore de webcam</string>
+    <string name="local_forecast">Bulletin local : %1$s</string>
+    <string name="resort_photo_credit">Photo : %1$s, %2$s</string>
+    <string name="view_on_commons">Voir sur Wikimedia Commons</string>
+    <string name="view_licence">Voir la licence</string>
+    <string name="resort_photos">Photos des stations</string>
+    <string name="resort_photos_credit">Les stations sans webcam affichent une photo de Wikimedia Commons sous licence libre, créditée de son auteur et de sa licence sur la fiche de la station.</string>
+    <string name="privacy_photos">Les photos des stations sans webcam sont téléchargées depuis Wikimedia Commons (upload.wikimedia.org). Comme les fournisseurs de webcams, la Wikimedia Foundation peut voir votre adresse IP et l\'heure de votre requête, et sa propre politique de confidentialité s\'applique à ces données.</string>
+    <string name="period_7_days">7 jours</string>
+    <string name="period_30_days">30 jours</string>
+    <string name="period_season">Saison</string>
+    <string name="snow_fallen">Neige tombée</string>
+    <string name="snow_since_november">Depuis le 1er novembre : %1$s.</string>
+    <string name="no_snow_since_november">Pas de neige depuis le 1er novembre.</string>
+    <string name="past_snow_unavailable">Cumuls de neige indisponibles.</string>
+    <string name="past_depth_title">Hauteur de neige</string>
+    <string name="past_depth_change_days">Environ %1$s de neige au sol %2$s hier, %3$s sur les %4$d derniers jours.</string>
+    <string name="past_depth_change_season">Environ %1$s de neige au sol %2$s hier, %3$s depuis le 1er novembre.</string>
+    <string name="past_depth_steady">Environ %1$s de neige au sol %2$s hier.</string>
+    <string name="past_depth_little">Peu ou pas de neige %1$s hier.</string>
+    <string name="past_depth_model_note">Estimation du modèle Open-Meteo, moyenne des heures de chaque jour : pas une mesure sur les pistes.</string>
+    <string name="map_layer">Calque</string>
+    <string name="layer_none">Rien</string>
+    <string name="layer_snow_depth">Hauteur de neige</string>
+    <string name="layer_weather_now">Météo actuelle</string>
+    <string name="legend_off_piste">Hors-piste, au sommet</string>
+    <string name="legend_right_now">En ce moment, au sommet</string>
+    <string name="weather_now">%1$s en ce moment</string>
+    <string name="snow_depth_unavailable">Hauteur de neige indisponible</string>
+    <string name="weather_unavailable">Météo indisponible</string>
+    <string name="snow_depth_by_meteo_france">Hauteur de neige des bulletins d\'avalanche de Météo-France</string>
+    <string name="share">Partager</string>
+    <string name="share_link">Partager le lien</string>
+    <string name="share_image">Partager une image</string>
+    <string name="taken_on_at">Prise le %1$s à %2$s</string>
+    <string name="time_unknown">Heure inconnue</string>
+    <string name="snow_depth_line">Hauteur de neige : %1$s</string>
+    <string name="snow_expected_at_summit_by">Neige attendue : %1$s au sommet d\'ici %2$s</string>
+    <string name="snow_expected_by">Neige attendue : %1$s d\'ici %2$s</string>
+    <string name="open_meteo_forecast_of">Prévision Open-Meteo du %1$s</string>
+    <string name="powder_alerts">Alertes poudreuse</string>
+    <string name="powder_alerts_footer">Une notification quand de fortes chutes de neige sont prévues sur une station favorite, une fois par épisode neigeux. Votre téléphone vérifie les prévisions quelques fois par jour, quand Android laisse Flake Sight travailler en arrière-plan : une alerte peut donc arriver en retard.</string>
+    <string name="powder_alerts_channel_description">Fortes chutes de neige prévues sur une station favorite</string>
+    <string name="notifications_off">Les notifications sont désactivées pour Flake Sight.</string>
+    <string name="alert_me_from">M\'alerter à partir de</string>
+    <string name="snowfall">Chute de neige</string>
+    <string name="within">En</string>
+    <string name="hours_24">24 h</string>
+    <string name="hours_48">48 h</string>
+    <string name="favourites">Favoris</string>
+    <string name="add_favourites_for_alerts">Ajoutez des stations en favori pour recevoir leurs alertes.</string>
+    <string name="powder_expected_summit_today">%1$s prévus au sommet aujourd\'hui</string>
+    <string name="powder_expected_today">%1$s prévus aujourd\'hui</string>
+    <string name="powder_expected_summit_tomorrow">%1$s prévus au sommet d\'ici demain</string>
+    <string name="powder_expected_tomorrow">%1$s prévus d\'ici demain</string>
+    <string name="powder_expected_summit_by">%1$s prévus au sommet d\'ici %2$s</string>
+    <string name="powder_expected_by">%1$s prévus d\'ici %2$s</string>
+    <string name="privacy_powder_alerts">Si vous activez les alertes poudreuse, votre téléphone vérifie les prévisions de vos stations favorites quelques fois par jour en arrière-plan, avec les mêmes requêtes à Open-Meteo, et prépare lui-même les notifications. Vos réglages d\'alerte et les chutes de neige déjà annoncées sont stockés uniquement sur votre appareil.</string>
+    <string name="ski_area">Domaine %1$s</string>
 </resources>

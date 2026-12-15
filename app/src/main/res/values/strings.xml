@@ -6,7 +6,6 @@
         <item quantity="one">%d webcam</item>
         <item quantity="other">%d webcams</item>
     </plurals>
-    <string name="forecast_only">Forecast only</string>
 
     <!-- Resort list -->
     <string name="search_prompt">Resort, region or webcam</string>
@@ -51,12 +50,10 @@
     <!-- Resort screen -->
     <string name="back">Back</string>
     <string name="website">Website</string>
-    <string name="no_webcams">No webcams</string>
     <!-- The season dates the resort announced; %1$s is a day, "12 December". Planned, never open: the app cannot follow a postponed opening. -->
     <string name="season_opening_planned">Opening planned on %1$s</string>
     <string name="season_planned_until">Season planned until %1$s</string>
     <string name="season_ended">Season ended on %1$s</string>
-    <string name="no_webcams_description">This resort does not publish a webcam Flake Sight can show yet.</string>
 
     <!-- Favourites -->
     <string name="add_to_favourites">Add to Favourites</string>
@@ -340,7 +337,7 @@
     <string name="privacy_storage">Downloaded images are cached on your device to limit network traffic. The last image shown by the widget, and the images of your favourite resorts\' webcams taken around 16:00, are kept in the app\'s storage so they can still be shown later. All are removed when you delete the app.</string>
     <!-- %1$s is the support email address. -->
     <string name="privacy_questions">Questions about this policy can be sent to %1$s.</string>
-    <string name="privacy_last_updated">Last updated: 25 November 2026</string>
+    <string name="privacy_last_updated">Last updated: 13 December 2026</string>
     <!-- Opens the same policy on tanukee.com. -->
     <string name="privacy_online">Read it on tanukee.com</string>
 
@@ -352,4 +349,72 @@
     <string name="error_bad_status_code">The webcam server responded with an error (%1$d).</string>
     <string name="error_not_an_image">The webcam server did not return an image.</string>
     <string name="error_unreachable">The webcam server could not be reached.</string>
+    <string name="depth_summit">Summit %1$s</string>
+    <string name="depth_base">Base %1$s</string>
+    <string name="sorted_by_name">Sorted by name</string>
+    <string name="sorted_by_distance">Sorted by distance as the crow flies</string>
+    <string name="sorted_by_snow_forecast">Sorted by snow expected over the next %1$d days</string>
+    <string name="sorted_by_recent_snow">Sorted by snow fallen over the last %1$d days</string>
+    <string name="figure_expected">expected</string>
+    <string name="figure_fallen">fallen</string>
+    <string name="as_the_crow_flies">%1$s as the crow flies</string>
+    <string name="no_webcam_yet">No webcam yet</string>
+    <string name="local_forecast">Local forecast: %1$s</string>
+    <string name="resort_photo_credit">Photo: %1$s, %2$s</string>
+    <string name="view_on_commons">View on Wikimedia Commons</string>
+    <string name="view_licence">View Licence</string>
+    <string name="resort_photos">Resort photos</string>
+    <string name="resort_photos_credit">Resorts without a webcam show a photo from Wikimedia Commons under a free licence, credited with its author and licence on the resort\'s screen.</string>
+    <string name="privacy_photos">Photos of resorts without a webcam are downloaded from Wikimedia Commons (upload.wikimedia.org). Like the webcam providers, the Wikimedia Foundation can see your IP address and the time of your request, and its own privacy policy applies to that data.</string>
+    <string name="period_7_days">7 days</string>
+    <string name="period_30_days">30 days</string>
+    <string name="period_season">Season</string>
+    <string name="snow_fallen">Snow Fallen</string>
+    <string name="snow_since_november">Since 1 November: %1$s.</string>
+    <string name="no_snow_since_november">No snow since 1 November.</string>
+    <string name="past_snow_unavailable">Snow totals unavailable.</string>
+    <string name="past_depth_title">Snow Depth</string>
+    <string name="past_depth_change_days">About %1$s on the ground %2$s yesterday, %3$s in the last %4$d days.</string>
+    <string name="past_depth_change_season">About %1$s on the ground %2$s yesterday, %3$s since 1 November.</string>
+    <string name="past_depth_steady">About %1$s on the ground %2$s yesterday.</string>
+    <string name="past_depth_little">Little or no snow %1$s yesterday.</string>
+    <string name="past_depth_model_note">Model estimate from Open-Meteo, a mean of each day\'s hours: not a measurement on the pistes.</string>
+    <string name="map_layer">Map Layer</string>
+    <string name="layer_none">None</string>
+    <string name="layer_snow_depth">Snow Depth</string>
+    <string name="layer_weather_now">Weather Now</string>
+    <string name="legend_off_piste">Off-piste, at the summit</string>
+    <string name="legend_right_now">Right now, at the summit</string>
+    <string name="weather_now">%1$s now</string>
+    <string name="snow_depth_unavailable">Snow depth unavailable</string>
+    <string name="weather_unavailable">Weather unavailable</string>
+    <string name="snow_depth_by_meteo_france">Snow depth from Météo-France avalanche bulletins</string>
+    <string name="share">Share</string>
+    <string name="share_link">Share Link</string>
+    <string name="share_image">Share Image</string>
+    <string name="taken_on_at">Taken on %1$s at %2$s</string>
+    <string name="time_unknown">Time unknown</string>
+    <string name="snow_depth_line">Snow depth: %1$s</string>
+    <string name="snow_expected_at_summit_by">Snow expected: %1$s at the summit by %2$s</string>
+    <string name="snow_expected_by">Snow expected: %1$s by %2$s</string>
+    <string name="open_meteo_forecast_of">Open-Meteo forecast of %1$s</string>
+    <string name="powder_alerts">Powder Alerts</string>
+    <string name="powder_alerts_footer">A notification when heavy snow is forecast at a favourite resort, once per snowfall. Your phone checks the forecast a few times a day, when Android lets Flake Sight work in the background, so an alert can come late.</string>
+    <string name="powder_alerts_channel_description">Heavy snow forecast at a favourite resort</string>
+    <string name="notifications_off">Notifications are turned off for Flake Sight.</string>
+    <string name="alert_me_from">Alert Me From</string>
+    <string name="snowfall">Snowfall</string>
+    <string name="within">Within</string>
+    <string name="hours_24">24 h</string>
+    <string name="hours_48">48 h</string>
+    <string name="favourites">Favourites</string>
+    <string name="add_favourites_for_alerts">Add favourite resorts to get alerts for them.</string>
+    <string name="powder_expected_summit_today">%1$s expected at the summit today</string>
+    <string name="powder_expected_today">%1$s expected today</string>
+    <string name="powder_expected_summit_tomorrow">%1$s expected at the summit by tomorrow</string>
+    <string name="powder_expected_tomorrow">%1$s expected by tomorrow</string>
+    <string name="powder_expected_summit_by">%1$s expected at the summit by %2$s</string>
+    <string name="powder_expected_by">%1$s expected by %2$s</string>
+    <string name="privacy_powder_alerts">If you turn on powder alerts, your phone checks the forecast of your favourite resorts a few times a day in the background, with the same requests to Open-Meteo, and prepares the notifications itself. Your alert settings and the snowfalls already announced are stored on your device only.</string>
+    <string name="ski_area">%1$s ski area</string>
 </resources>

@@ -49,7 +49,7 @@ data class CatalogUpdate(
          * The iOS marketing version of the commit `ResortCatalog.json` was last
          * copied from. Updated with the catalogue at each sync (see IOS_SYNC.md).
          */
-        const val BUNDLED_CATALOG_VERSION = "1.4"
+        const val BUNDLED_CATALOG_VERSION = "1.6"
 
         val NONE = CatalogUpdate(appliesBefore = "0", resorts = emptyList())
 
@@ -90,7 +90,7 @@ fun ResortRepository.applying(update: CatalogUpdate, catalogVersion: String = Ca
             if (resorts[index].webcams.all { it.id in keptIDs }) resorts[index] = resort
         }
     }
-    return ResortRepository(resorts)
+    return ResortRepository(resorts, skiAreas)
 }
 
 /**

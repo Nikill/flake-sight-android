@@ -96,5 +96,6 @@ fun ResortRepository.removing(disabled: DisabledContent): ResortRepository {
     if (disabled.isEmpty) return this
     return ResortRepository(
         resorts.filterNot(disabled::isDisabled).map { resort -> resort.copy(webcams = resort.webcams.filterNot(disabled::isDisabled)) },
+        skiAreas,
     )
 }

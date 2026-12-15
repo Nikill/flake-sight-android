@@ -67,6 +67,42 @@ class ForecastDisplayTests {
         assertEquals(3.5, level.snowTotal)
     }
 
+    // Snow summary
+
+    @Test
+    fun theSnowiestLevelSpeaks() {
+        val forecast = forecast(listOf(0.0, 8.0, 9.0), listOf(0.0, 2.0, 0.0))
+        assertTrue(forecast.isSnowExpected)
+        assertEquals(SnowSummary(ForecastLevel.Summit(2700), 17, friday.plusDays(2)), forecast.snowSummary())
+    }
+
+    @Test
+    fun aVillageOnlyFallIsNotAttributedToTheSummit() {
+        val summary = forecast(listOf(0.0, 0.0, 0.0), listOf(0.0, 3.0, 0.0)).snowSummary()
+        assertEquals(SnowSummary(ForecastLevel.Village(1200), 3, friday.plusDays(1)), summary)
+        assertFalse(summary!!.isSummit)
+    }
+
+    @Test
+    fun snowTodayIsSaidAsSuch() {
+        val summary = forecast(listOf(5.0, 0.0, 0.0), listOf(0.0, 0.0, 0.0)).snowSummary()!!
+        assertTrue(summary.isSummit)
+        assertEquals(friday, summary.lastDay)
+        assertEquals(5, summary.centimetres)
+    }
+
+    @Test
+    fun theSummitWinsATie() {
+        assertEquals(ForecastLevel.Summit(2700), forecast(listOf(0.0, 5.0, 0.0), listOf(0.0, 5.0, 0.0)).snowSummary()?.level)
+    }
+
+    @Test
+    fun noSnowMeansNoSummary() {
+        val forecast = forecast(listOf(0.0, 0.3, 0.0), null)
+        assertFalse(forecast.isSnowExpected)
+        assertNull(forecast.snowSummary())
+    }
+
     // Recent snow
 
     private fun recent(vararg totals: Pair<ForecastLevel, Double?>) =
@@ -131,5 +167,35 @@ class ForecastDisplayTests {
         assertEquals(listOf<ForecastLevel>(ForecastLevel.Summit(2700)), resort(null, 2700).forecastLevels)
         assertEquals(listOf<ForecastLevel>(ForecastLevel.Village(1650)), resort(1650, null).forecastLevels)
         assertEquals(listOf<ForecastLevel>(ForecastLevel.ResortCentre), resort(null, null).forecastLevels)
+    }
+
+    companion object {
+        /** Friday 15 January 2027, 09:00 in Paris. */
+        val NOW: Instant = Instant.ofEpochSecond(1_800_000_000)
+
+        /** Friday 15 January 2027, midnight in Paris. */
+        val FRIDAY_START: Instant = Instant.ofEpochSecond(1_799_967_600)
+
+        /** Daily snowfall at the summit (2,700 m) and the village (1,200 m) from Friday on, as Swift's `forecast(summit:village:)`. */
+        fun forecast(summit: List<Double>, village: List<Double>?): ResortForecast {
+            val friday = LocalDate.of(2027, 1, 15)
+            val levels = mutableListOf(
+                LevelForecast(
+                    ForecastLevel.Summit(2700),
+                    summit.mapIndexed { i, snow ->
+                        DailyForecast(friday.plusDays(i.toLong()), if (snow >= 1) WeatherCondition.SNOW else WeatherCondition.CLEAR, -4.0, snow)
+                    },
+                ),
+            )
+            if (village != null) {
+                levels += LevelForecast(
+                    ForecastLevel.Village(1200),
+                    village.mapIndexed { i, snow ->
+                        DailyForecast(friday.plusDays(i.toLong()), if (snow >= 1) WeatherCondition.SNOW else WeatherCondition.PARTLY_CLOUDY, 3.0, snow)
+                    },
+                )
+            }
+            return ResortForecast("test", levels, NOW)
+        }
     }
 }

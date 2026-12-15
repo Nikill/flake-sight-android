@@ -15,5 +15,5 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      - name: Test and build
-        run: ./gradlew test :app:assembleDebug --console=plain
+      - name: Test, build, and check the release bundle shrinks (unsigned without the upload key)
+        run: ./gradlew test :app:assembleDebug :app:bundleRelease --console=plain

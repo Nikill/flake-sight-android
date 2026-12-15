@@ -103,6 +103,26 @@ class MountainProfileTests {
         assertEquals(1_300.0, profile.clamped(900.0))
     }
 
+    /** Round altitudes between the levels place the freezing level: every 250 m on this small drawing, none on top of a level. */
+    @Test
+    fun roundAltitudesAreMarkedBetweenTheLevels() {
+        assertEquals(listOf(2_250, 2_000, 1_750, 1_500), profile(detailed = null).gridAltitudes)
+    }
+
+    /** A tall resort gets a mark every 1,000 m, above sea level, and none that would cover the village's label. */
+    @Test
+    fun aTallResortIsMarkedEveryThousandMetres() {
+        val tall = ResortForecast(
+            "test",
+            listOf(
+                LevelForecast(ForecastLevel.Summit(3300), listOf(day(0))),
+                LevelForecast(ForecastLevel.Village(1200), listOf(day(0))),
+            ),
+            now,
+        )
+        assertEquals(listOf(4_000, 3_000, 2_000), MountainProfile.of(tall, null, paris)!!.gridAltitudes)
+    }
+
     @Test
     fun aResortWithoutAltitudesHasNoProfile() {
         val forecast = ResortForecast("test", listOf(LevelForecast(ForecastLevel.ResortCentre, listOf(day(0)))), now)

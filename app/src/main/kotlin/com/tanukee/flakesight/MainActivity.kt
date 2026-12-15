@@ -78,6 +78,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import androidx.glance.appwidget.updateAll
 import com.tanukee.flakesight.core.DeepLink
+import com.tanukee.flakesight.core.neighbours
+import com.tanukee.flakesight.core.skiAreaNamesByResort
 import android.net.Uri
 import android.provider.Settings
 import com.tanukee.flakesight.core.Coordinate
@@ -85,6 +87,7 @@ import com.tanukee.flakesight.core.FavoriteResort
 import com.tanukee.flakesight.core.FavoritesStore
 import com.tanukee.flakesight.core.Resort
 import com.tanukee.flakesight.core.ResortRepository
+import com.tanukee.flakesight.core.matching
 import com.tanukee.flakesight.core.ResortSortOrder
 import com.tanukee.flakesight.core.SnowDepthReport
 import com.tanukee.flakesight.core.SnowDepthStore
@@ -102,6 +105,8 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import java.util.Locale
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
@@ -115,8 +120,12 @@ class MainActivity : ComponentActivity() {
     /** The last avalanche bulletins' snow depths, kept for offline use. */
     private val snowDepthStore by lazy { SnowDepthStore(File(filesDir, "snow-depth.json")) }
 
-    /** The webcam a tapped widget asks to open (`skipatrol://webcam/<id>`), until the browser shows it. */
-    private var deepLinkWebcamID by mutableStateOf<String?>(null)
+    /**
+     * The link the app was opened with, until the browser shows it: a tapped
+     * widget's webcam (`skipatrol://webcam/<id>`) or a shared resort
+     * (`https://tanukee.com/flake-sight/resort/<id>`).
+     */
+    private var deepLink by mutableStateOf<String?>(null)
 
     /** Each time the app comes to the foreground: published resorts appear and withdrawn content disappears within minutes. */
     override fun onStart() {
@@ -126,11 +135,14 @@ class MainActivity : ComponentActivity() {
             val disabled = async { disabledContentStore(this@MainActivity).refresh() }
             if (awaitAll(updated, disabled).any { it }) WebcamWidget().updateAll(applicationContext)
         }
+        // Powder alerts are also checked when the app opens, in case Android held the background work back.
+        PowderAlertWorker.schedule(this)
+        lifecycleScope.launch { checkPowderAlerts(this@MainActivity) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        deepLinkWebcamID = intent.dataString?.let(DeepLink::webcamID)
+        deepLink = intent.dataString
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,7 +154,7 @@ class MainActivity : ComponentActivity() {
             HttpResponseCache.install(File(cacheDir, "WebcamImages"), 150L * 1024 * 1024)
         }
         // Not again after a rotation, which would reopen a webcam the user has closed.
-        if (savedInstanceState == null) deepLinkWebcamID = intent.dataString?.let(DeepLink::webcamID)
+        if (savedInstanceState == null) deepLink = intent.dataString
         // Ready before the first download, so one near 16:00 is kept; each visit books
         // the next afternoon capture, in case Android dropped it.
         afternoonService(this)
@@ -155,7 +167,7 @@ class MainActivity : ComponentActivity() {
                 val disabled by disabledContentStore(this).content.collectAsState()
                 val repository = remember(update, disabled) { availableRepository(this) }
                 val layoutInfo by windowLayoutInfo.collectAsState(initial = null)
-                ResortBrowser(repository, favoritesStore, snowDepthStore, layoutInfo, deepLinkWebcamID) { deepLinkWebcamID = null }
+                ResortBrowser(repository, favoritesStore, snowDepthStore, layoutInfo, deepLink) { deepLink = null }
             }
         }
     }
@@ -178,7 +190,8 @@ fun ResortBrowser(
     favoritesStore: FavoritesStore,
     snowDepthStore: SnowDepthStore,
     layoutInfo: WindowLayoutInfo?,
-    deepLinkWebcamID: String? = null,
+    /** A webcam or resort link to open; [onDeepLinkHandled] clears it. */
+    deepLink: String? = null,
     onDeepLinkHandled: () -> Unit = {},
 ) {
     // Refreshed each time the app opens; a failure keeps the stored report.
@@ -204,13 +217,24 @@ fun ResortBrowser(
         isShowingForecast = false
     }
     val isOverResort = webcam != null || isShowingForecast
-    LaunchedEffect(deepLinkWebcamID) {
-        deepLinkWebcamID?.let(repository::webcam)?.let { (resort, webcam) ->
-            selectedResortID = resort.id
-            selectedWebcamID = webcam.id
-            isShowingForecast = false
+    LaunchedEffect(deepLink) {
+        val link = deepLink ?: return@LaunchedEffect
+        val webcamMatch = DeepLink.webcamID(link)?.let(repository::webcam)
+        // A resort withdrawn since the link was shared opens nothing.
+        val resortMatch = DeepLink.resortID(link)?.let(repository::resort)
+        if (webcamMatch != null) {
+            selectedResortID = webcamMatch.first.id
+            selectedWebcamID = webcamMatch.second.id
+        } else if (resortMatch != null) {
+            selectedResortID = resortMatch.id
+            selectedWebcamID = null
         }
-        if (deepLinkWebcamID != null) onDeepLinkHandled()
+        if (webcamMatch != null || resortMatch != null) {
+            isShowingForecast = false
+            isShowingMap = false
+            isShowingAbout = false
+        }
+        onDeepLinkHandled()
     }
 
     val favorites by favoritesStore.favorites.collectAsState()
@@ -268,7 +292,7 @@ fun ResortBrowser(
     // The repository changes when content is withdrawn or comes back.
     val visibleResorts = remember(repository, favorites, favoritesOnTop, sortOrder, sortLocation, snowTotals, searchText) {
         repository.sortedResorts(sortOrder, favorites.map { it.resortID }, favoritesOnTop, sortLocation, snowTotals)
-            .filter { it.matches(searchText) }
+            .matching(searchText, repository.skiAreaNamesByResort)
     }
     // A change that could not be saved is said, not silently dropped (`FavoritesSaveFailure` on iOS).
     var saveFailure by remember { mutableStateOf<String?>(null) }
@@ -324,6 +348,7 @@ fun ResortBrowser(
         onBack = onBack,
         userLocation = locationProvider.location,
         onRequestLocation = requestMapLocation,
+        snowDepthReport = snowDepthReport,
     )
     @Composable
     fun ResortPane(resort: Resort, onBack: (() -> Unit)?) = ResortScreen(
@@ -337,6 +362,15 @@ fun ResortBrowser(
         onOpenForecast = { isShowingForecast = true },
         featuredWebcamID = featuredWebcamIDs[resort.id],
         onFeatureWebcam = { changeFeaturedWebcam(resort, it) },
+        neighbours = repository.neighbours(resort),
+        featuredWebcamIDs = featuredWebcamIDs,
+        onOpenResort = selectResort,
+        onOpenWebcam = { other, otherWebcam ->
+            // Back from the webcam returns to its own resort.
+            selectedResortID = other.id
+            selectedWebcamID = otherWebcam.id
+            isShowingForecast = false
+        },
     )
 
     /** The webcam or the advanced weather, over its resort; Back returns to the resort. */
@@ -344,7 +378,7 @@ fun ResortBrowser(
     fun OverResort(resort: Resort) {
         BackHandler(onBack = closeOverResort)
         if (webcam != null) {
-            WebcamScreen(webcam, resort, onBack = closeOverResort)
+            WebcamScreen(webcam, resort, onBack = closeOverResort, snowDepth = snowDepthReport?.reading(resort))
         } else {
             AdvancedForecastScreen(resort, snowDepthReport?.reading(resort), onBack = closeOverResort)
         }
@@ -381,7 +415,7 @@ fun ResortBrowser(
     // Over both panes, as the iOS sheet.
     if (isShowingAbout) {
         BackHandler { isShowingAbout = false }
-        AboutScreen(repository, onClose = { isShowingAbout = false })
+        AboutScreen(repository, favorites.sortedBy { it.addedAt }.map { it.resortID }, onClose = { isShowingAbout = false })
         return
     }
 
@@ -445,7 +479,10 @@ fun FlakeSightTheme(content: @Composable () -> Unit) {
     } else {
         lightColorScheme(primary = Color(0xFF256ABF))
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors) {
+        // Web pages open over the screen in a Custom Tab rather than leaving for the browser.
+        InAppBrowserProvider(content)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -499,6 +536,15 @@ fun ResortListScreen(
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
+                )
+            }
+            if (resorts.isNotEmpty()) {
+                // What orders the list, so a figure on the right never reads as something else (iOS #135).
+                Text(
+                    sortHeading(sortOrder),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                 )
             }
             ResortRows(resorts, favorites, favoritesOnTop, onSelect, onToggleFavorite, sortOrder, sortLocation, snowTotals, snowDepthReport, selectedResortID)
@@ -577,6 +623,27 @@ private fun sortOrderLabel(order: ResortSortOrder) = when (order) {
     ResortSortOrder.FORECAST_SNOW -> R.string.sort_snow_forecast
     ResortSortOrder.RECENT_SNOW -> R.string.sort_recent_snow
 }
+
+/** "Sorted by name", "Sorted by snow expected over the next 5 days": port of `ResortSortOrder.heading`. */
+@Composable
+private fun sortHeading(order: ResortSortOrder) = when (order) {
+    ResortSortOrder.NAME -> stringResource(R.string.sorted_by_name)
+    ResortSortOrder.DISTANCE -> stringResource(R.string.sorted_by_distance)
+    ResortSortOrder.FORECAST_SNOW -> stringResource(R.string.sorted_by_snow_forecast, SnowTotals.Kind.FORECAST.dayCount)
+    ResortSortOrder.RECENT_SNOW -> stringResource(R.string.sorted_by_recent_snow, SnowTotals.Kind.RECENT.dayCount)
+}
+
+/** The word under a row's snow figure, so "18 cm" never reads as a distance: port of `ResortSortOrder.figureCaption`. */
+@Composable
+private fun figureCaption(order: ResortSortOrder) = when (order) {
+    ResortSortOrder.NAME, ResortSortOrder.DISTANCE -> null
+    ResortSortOrder.FORECAST_SNOW -> stringResource(R.string.figure_expected)
+    ResortSortOrder.RECENT_SNOW -> stringResource(R.string.figure_fallen)
+}
+
+/** "Switzerland", "Suisse": the country of a resort, in the user's language. */
+internal fun countryName(resort: Resort, locale: Locale): String =
+    Locale.Builder().setRegion(resort.country).build().getDisplayCountry(locale).ifEmpty { resort.country }
 
 /** "24 cm in the last 7 days" or "12 cm expected in the next 5 days", read in place of a row's figure. */
 @Composable
@@ -685,14 +752,24 @@ private fun ResortRows(
                                 snowTotals?.centimetres(kind, resort.id)?.let { cm ->
                                     val amount = centimetres(cm, locale)
                                     val sentence = snowSentence(kind, amount)
-                                    Text(amount, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { contentDescription = sentence })
+                                    val caption = figureCaption(sortOrder)
+                                    Column(
+                                        horizontalAlignment = Alignment.End,
+                                        modifier = Modifier.clearAndSetSemantics { contentDescription = sentence },
+                                    ) {
+                                        Text(amount, fontWeight = FontWeight.SemiBold)
+                                        if (caption != null) Text(caption, style = MaterialTheme.typography.labelSmall)
+                                    }
                                 }
                             } else if (sortLocation != null) {
-                                Text(roadDistance(resort.distanceFrom(sortLocation), locale), fontWeight = FontWeight.SemiBold)
+                                val distance = roadDistance(resort.distanceFrom(sortLocation), locale)
+                                val spoken = stringResource(R.string.as_the_crow_flies, distance)
+                                Text(distance, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { contentDescription = spoken })
                             } else {
                                 Text(
                                     if (resort.webcams.isEmpty()) {
-                                        stringResource(R.string.forecast_only)
+                                        // "Switzerland" rather than "0 webcams" (iOS #136).
+                                        countryName(resort, locale)
                                     } else {
                                         pluralStringResource(R.plurals.webcam_count, resort.webcams.size, resort.webcams.size)
                                     },

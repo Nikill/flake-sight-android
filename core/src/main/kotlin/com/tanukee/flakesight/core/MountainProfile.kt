@@ -2,6 +2,9 @@ package com.tanukee.flakesight.core
 
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -54,6 +57,27 @@ class MountainProfile private constructor(
         /** The freezing level to the nearest hundred metres, for "0 °C at 1,800 m". */
         val roundedFreezingLevel: Int? get() = freezingLevel?.let { DailyForecast.wholeNumber(it / 100) * 100 }
     }
+
+    /**
+     * The round altitudes marked across the drawing besides the levels, so the
+     * freezing level can be read against them: every 500 m, 250 m on a drawing
+     * under 1,500 m high and 1,000 m on one over 3,500 m, so they stay a finger
+     * apart. A mark closer to a level than 6 % of the height would have its
+     * label covered by the level's and is left out. Highest first, like
+     * [altitudes]. The app labels them "2,500 m".
+     */
+    val gridAltitudes: List<Int>
+        get() {
+            val span = altitudeDomain.endInclusive - altitudeDomain.start
+            val step = if (span < 1_500) 250 else if (span < 3_500) 500 else 1_000
+            val clearance = span * 0.06
+            val lowest = max(step, ceil(altitudeDomain.start / step).toInt() * step)
+            val highest = floor(altitudeDomain.endInclusive / step).toInt() * step
+            if (lowest > highest) return emptyList()
+            return (highest downTo lowest step step).filter { mark ->
+                altitudes.all { abs((it - mark).toDouble()) >= clearance }
+            }
+        }
 
     /** [altitude] brought inside [altitudeDomain]. */
     fun clamped(altitude: Double): Double = min(altitudeDomain.endInclusive, max(altitudeDomain.start, altitude))

@@ -90,6 +90,8 @@ class AfternoonCaptureWorker(context: Context, parameters: WorkerParameters) : C
             val repository = availableRepository(applicationContext)
             val favorites = favoritesStore(applicationContext).favorites.value.mapNotNull { repository.resort(it.resortID) }
             afternoonService(applicationContext).captureFavorites(favorites, webcamService)
+            // Android runs this work more surely than the three-hourly check: the powder alerts take the occasion.
+            checkPowderAlerts(applicationContext)
         } finally {
             // After this one ends: replacing the running work would cancel it.
             schedule(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)

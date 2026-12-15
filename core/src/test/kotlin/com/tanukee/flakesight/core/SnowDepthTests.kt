@@ -133,13 +133,36 @@ class SnowDepthTests {
 
     // Wording: the values the app formats
 
-    /** "▲ 105 ▼ 60 cm" and "▲ 125+ ▼ 105 cm" in the app. */
+    /** "Summit 105 · Base 60 cm" and "Summit 125+ · Base 105 cm" in the app (words, not ▲ ▼, which read as a rise and a fall). */
     @Test
-    fun compactLabelUsesTheStripArrows() {
+    fun compactLabelNamesTheSummitAndTheBase() {
         val reading = assertNotNull(report.reading(resort(), now))
         assertEquals(listOf(depth(105), depth(60)), reading.levels.map { it.depth })
         val high = assertNotNull(report.reading(resort(summit = 3456, village = 2100), now))
         assertEquals(listOf(depth(125, isLowerBound = true), depth(105)), high.levels.map { it.depth })
+    }
+
+    /** The map pin reads the summit only, coloured on the depth scale: "105 cm", "125+ cm" in the app. */
+    @Test
+    fun mapPinShowsTheSummit() {
+        val reading = assertNotNull(report.reading(resort(), now))
+        assertEquals(depth(105), reading.mapDepth)
+        assertEquals(SnowBand.HEAVY, reading.mapBand)
+        val high = assertNotNull(report.reading(resort(summit = 3456, village = 2100), now))
+        assertEquals(depth(125, isLowerBound = true), high.mapDepth)
+        assertEquals(SnowBand.HEAVY, high.mapBand)
+    }
+
+    /** No snow on the ground: a grey dot without a figure, as for the totals. */
+    @Test
+    fun mapPinWithoutSnowHasNoFigure() {
+        val bare = SnowDepthReading(
+            levels = listOf(SnowDepthReading.Level(ForecastLevel.Summit(1800), depth(0))),
+            observedOn = LocalDate.of(2026, 11, 21),
+            massifName = "Chablais",
+        )
+        assertNull(bare.mapDepth)
+        assertEquals(SnowBand.NONE, bare.mapBand)
     }
 
     @Test

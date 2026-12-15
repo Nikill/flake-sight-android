@@ -50,6 +50,7 @@ import com.tanukee.flakesight.core.SnapshotFreshness
 import com.tanukee.flakesight.core.SnapshotSize
 import com.tanukee.flakesight.core.Webcam
 import com.tanukee.flakesight.core.WebcamSnapshot
+import com.tanukee.flakesight.core.WidgetReloadSchedule
 import com.tanukee.flakesight.core.WidgetWebcamResolver
 import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
@@ -62,6 +63,7 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.time.Duration
+import java.time.Instant
 
 /**
  * Latest image of a webcam with the time it was taken. Port of `WebcamWidget`
@@ -71,9 +73,11 @@ import java.time.Duration
  * the default resort's first webcam, else the first catalogue resort's
  * (`WidgetWebcamResolver`). The widget runs in the app's own process, so it reads
  * the favourites file directly where iOS needs an App Group. Android refreshes it
- * every 30 minutes, as iOS's timeline, and 15 minutes after a failed download
+ * every hour, as iOS's timeline, and 15 minutes after a failed download
  * ([WidgetRetryWorker]); the app refreshes it too when the default resort
- * changes. Tapping opens the webcam in the app.
+ * changes. Between 21:00 and 06:00 in the resort, it keeps its last image
+ * without downloading and reloads at 06:00 ([WidgetReloadSchedule], iOS #100).
+ * Tapping opens the webcam in the app.
  */
 class WebcamWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
@@ -115,12 +119,22 @@ class WebcamWidget : GlanceAppWidget() {
         // The widget may run without the app: its downloads near 16:00 count as afternoon images too.
         afternoonService(context)
         val store = LastSnapshotStore(File(context.cacheDir, "LastSnapshots"))
+        // At night the cameras show darkness: the last evening image stays, with its capture time.
+        val now = Instant.now()
+        if (WidgetReloadSchedule.isNight(now, resort.timeZone)) {
+            val kept = webcamService.cachedSnapshot(webcam, SnapshotSize.THUMBNAIL) ?: store.snapshot(webcam, SnapshotSize.THUMBNAIL)
+            val bitmap = kept?.let { decode(it, WIDGET_PIXEL_SIZE) }
+            if (kept != null && bitmap != null) {
+                WidgetRetryWorker.schedule(context, WidgetReloadSchedule.nextReload(now, WidgetReloadSchedule.INTERVAL, resort.timeZone))
+                return Entry.Image(bitmap, webcam, resort, kept)
+            }
+        }
         val snapshot = try {
             webcamService.latestSnapshot(webcam, resort, SnapshotSize.THUMBNAIL).also { store.save(it, SnapshotSize.THUMBNAIL) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            WidgetRetryWorker.schedule(context)
+            WidgetRetryWorker.schedule(context, WidgetReloadSchedule.nextReload(Instant.now(), WidgetReloadSchedule.RETRY_INTERVAL, resort.timeZone))
             // A failed refresh keeps the last good image. Its real capture time still decides
             // whether it is flagged as stale, so an old picture is never passed off as current.
             webcamService.cachedSnapshot(webcam, SnapshotSize.THUMBNAIL) ?: store.snapshot(webcam, SnapshotSize.THUMBNAIL)
@@ -222,8 +236,9 @@ class WebcamWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 /**
- * Reloads the widgets a quarter of an hour after a failed download instead of
- * at the next 30-minute refresh. Port of `WebcamTimelineProvider.retryInterval`.
+ * Reloads the widgets at a set time: a quarter of an hour after a failed download
+ * instead of at the next hourly refresh, or at 06:00 after a night without
+ * downloads. Port of `WebcamTimelineProvider`'s reload dates.
  */
 class WidgetRetryWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
@@ -233,15 +248,14 @@ class WidgetRetryWorker(context: Context, parameters: WorkerParameters) : Corout
 
     companion object {
         private const val NAME = "widget-retry"
-        private val RETRY_INTERVAL: Duration = Duration.ofMinutes(15)
 
         /**
-         * 15 minutes after the latest failure, as iOS. [ExistingWorkPolicy.REPLACE] also books
-         * the next one when the retry itself fails: replacing it only cancels a reload already asked for.
+         * At [at] (see [WidgetReloadSchedule]). [ExistingWorkPolicy.REPLACE] also books the
+         * next one when the reload itself fails: replacing it only cancels a reload already asked for.
          */
-        fun schedule(context: Context) {
+        fun schedule(context: Context, at: Instant) {
             val request = OneTimeWorkRequestBuilder<WidgetRetryWorker>()
-                .setInitialDelay(RETRY_INTERVAL)
+                .setInitialDelay(Duration.between(Instant.now(), at).coerceAtLeast(Duration.ZERO))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(NAME, ExistingWorkPolicy.REPLACE, request)

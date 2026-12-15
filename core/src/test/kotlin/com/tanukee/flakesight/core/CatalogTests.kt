@@ -79,7 +79,9 @@ class CatalogTests {
      */
     @Test
     fun onlyGreolieresMissesItsBulletinMassif() {
-        val withoutMassif = resorts.filter { it.avalancheMassif == null && it.region !in CatalogRules.regionsWithoutBulletin }
+        val withoutMassif = resorts.filter {
+            it.country == "FR" && it.avalancheMassif == null && it.region !in CatalogRules.regionsWithoutBulletin
+        }
         assertEquals(listOf("greolieres"), withoutMassif.map { it.id })
     }
 
@@ -107,6 +109,22 @@ class CatalogTests {
         assertFalse(platformsOnly.hasResortWebsiteWebcams)
     }
 
+    /** Local bulletins are links only (decision D31): named, https, a few at most. */
+    @Test
+    fun localForecastsAreNamedSecureLinks() {
+        val chamonix = assertNotNull(repository.resort("chamonix"))
+        assertEquals(listOf("Météo Chamonix", "Météo-France Chamonix"), chamonix.localForecasts?.map { it.name })
+        assertEquals(chamonix.localForecasts, repository.resort("les-houches")?.localForecasts)
+
+        fun resort(with: List<LocalForecast>) = chamonix.copy(localForecasts = with)
+        val page = "https://example.com/meteo"
+        assertTrue(CatalogRules.problems(resort(listOf(LocalForecast("A", page)))).isEmpty())
+        assertFalse(CatalogRules.problems(resort(listOf(LocalForecast("A", "http://example.com")))).isEmpty())
+        assertFalse(CatalogRules.problems(resort(listOf(LocalForecast(" ", page)))).isEmpty())
+        assertFalse(CatalogRules.problems(resort(listOf(LocalForecast("A", page), LocalForecast("B", page)))).isEmpty())
+        assertFalse(CatalogRules.problems(resort(emptyList())).isEmpty())
+    }
+
     @Test
     fun lookupWebcamById() {
         val (resort, webcam) = assertNotNull(repository.webcam("les-saisies.bisanne-1500"))
@@ -125,5 +143,12 @@ class CatalogTests {
         val webcam = assertNotNull(ResortRepository.fromJson(json).resorts.first().webcams.first())
         assertEquals(WebcamProviderType.UNKNOWN, webcam.provider)
         assertEquals(setOf(WebcamCapability.UNKNOWN, WebcamCapability.STATIC_SNAPSHOT), webcam.capabilities)
+    }
+
+    @Test
+    fun lookupWebcamByID() {
+        val (resort, webcam) = repository.webcam("les-saisies.bisanne-1500")!!
+        assertEquals("les-saisies", resort.id)
+        assertEquals("Bisanne 1500", webcam.name)
     }
 }

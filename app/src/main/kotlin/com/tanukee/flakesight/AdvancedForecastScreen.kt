@@ -2,6 +2,11 @@ package com.tanukee.flakesight
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -185,17 +190,8 @@ private fun AdvancedContent(
             val slots = remember(detailed) { detailed?.let { ForecastSlot.slots(it, Instant.now(), resort.timeZone) }.orEmpty() }
             MountainProfileChart(profile, snowDepth?.bulletin, resort, slots)
         }
-        recentSnowSentence(forecast)?.let { sentence ->
-            Text(
-                "❄️  $sentence",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(SnowBlue.copy(alpha = 0.12f))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
+        // The snow fallen over 7 days, 30 days or the season, with the model's snow on the ground (iOS #103, #147).
+        PastSnowCard(forecast, resort)
         val bulletin = snowDepth?.bulletin
         if (snowDepth != null && bulletin != null) BulletinSection(snowDepth, bulletin, resort.timeZone)
         WeatherModelsTable(forecast, models)
@@ -239,6 +235,8 @@ private fun MountainProfileChart(profile: MountainProfile, bulletin: SnowDepthRe
     val description = profile.days.map { daySummary(it, locale) }.joinToString("\n")
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant
     val domain = profile.altitudeDomain
+    // The day column the user touched, to read its freezing level.
+    var selectedDay by remember(profile) { mutableStateOf<Int?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.snow_and_rain_by_altitude), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -268,13 +266,23 @@ private fun MountainProfileChart(profile: MountainProfile, bulletin: SnowDepthRe
             fun x(column: Int): Dp = AXIS_WIDTH + columnWidth * (column + 0.5f)
             fun y(altitude: Double): Dp = plotHeight * (1 - ((altitude - domain.start) / (domain.endInclusive - domain.start)).toFloat())
 
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(
+                Modifier.fillMaxSize().pointerInput(profile, columns, maxWidth) {
+                    // Touching a day shows its freezing level; touching it again, or elsewhere, hides it.
+                    detectTapGestures { offset ->
+                        val column = ((offset.x.toDp() - AXIS_WIDTH) / columnWidth).toInt()
+                        val index = column - firstDayColumn
+                        selectedDay = if (offset.x.toDp() >= AXIS_WIDTH && index in profile.days.indices && index != selectedDay) index else null
+                    }
+                },
+            ) {
                 val left = AXIS_WIDTH.toPx()
 
                 for (altitude in profile.altitudes) {
                     val ly = y(altitude.toDouble()).toPx()
                     drawLine(lineColor.copy(alpha = 0.35f), Offset(left, ly), Offset(size.width, ly), strokeWidth = 1.dp.toPx())
                 }
+                drawGridRules(profile.gridAltitudes.map { y(it.toDouble()).toPx() }, left, lineColor)
                 if (snowLine != null) {
                     val ly = y(snowLine.toDouble()).toPx()
                     drawLine(
@@ -307,7 +315,7 @@ private fun MountainProfileChart(profile: MountainProfile, bulletin: SnowDepthRe
                 limits.forEach { drawCircle(Rain, 3.dp.toPx(), it) }
             }
 
-            // The levels on the left, at their altitude.
+            // The levels on the left, at their altitude, and round altitudes between them.
             profile.days.firstOrNull()?.spots?.forEach { spot ->
                 Text(
                     levelMark(spot.level) + " " + metres(spot.altitude, locale),
@@ -316,6 +324,7 @@ private fun MountainProfileChart(profile: MountainProfile, bulletin: SnowDepthRe
                     modifier = Modifier.width(AXIS_WIDTH).centredAt(AXIS_WIDTH / 2, y(spot.altitude.toDouble())),
                 )
             }
+            GridLabels(profile, locale) { y(it.toDouble()) }
             // The bulletin's snow on the ground, north over south, before the days.
             if (snapshot != null) {
                 for (altitude in profile.altitudes) {
@@ -331,6 +340,25 @@ private fun MountainProfileChart(profile: MountainProfile, bulletin: SnowDepthRe
                 val column = firstDayColumn + index
                 day.spots.forEach { spot -> SpotBadge(spot, locale, Modifier.centredAt(x(column), y(spot.altitude.toDouble()))) }
                 ColumnLabel(day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale), Modifier.centredAt(x(column), plotHeight + DAY_ROW_HEIGHT / 2))
+            }
+            // The touched day's freezing level, to the nearest hundred metres, over the dashed line.
+            val touched = selectedDay?.let(profile.days::getOrNull)
+            val freezingLevel = touched?.freezingLevel
+            val rounded = touched?.roundedFreezingLevel
+            if (freezingLevel != null && rounded != null) {
+                val px = x(firstDayColumn + selectedDay!!)
+                val py = y(profile.clamped(freezingLevel))
+                Box(Modifier.centredAt(px, py).size(8.dp).background(FreezingLevel, CircleShape))
+                Text(
+                    stringResource(R.string.freezing_level_at, metres(rounded, locale)),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .centredAt(px.coerceIn(AXIS_WIDTH + 48.dp, maxWidth - 48.dp), (py - 16.dp).coerceAtLeast(10.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), RoundedCornerShape(50))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
             }
         }
         Legend(snapshot?.snowLine, hasRainSnowLimit = limitPoints.isNotEmpty(), locale)
@@ -379,6 +407,7 @@ private fun HoursProfileChart(profile: MountainProfile, bulletin: SnowDepthRepor
                         modifier = Modifier.width(AXIS_WIDTH).centredAt(AXIS_WIDTH / 2, y(spot.altitude.toDouble())),
                     )
                 }
+                GridLabels(profile, locale) { y(it.toDouble()) }
                 if (snapshot != null) {
                     for (altitude in profile.altitudes) {
                         GroundBadge(
@@ -396,6 +425,7 @@ private fun HoursProfileChart(profile: MountainProfile, bulletin: SnowDepthRepor
                         val ly = y(altitude.toDouble()).toPx()
                         drawLine(lineColor.copy(alpha = 0.35f), Offset(0f, ly), Offset(size.width, ly), strokeWidth = 1.dp.toPx())
                     }
+                    drawGridRules(profile.gridAltitudes.map { y(it.toDouble()).toPx() }, 0f, lineColor)
                     // A line at each midnight, and a light one at each slot.
                     slots.forEachIndexed { index, slot ->
                         val lx = x(slot.start).toPx()
@@ -481,6 +511,29 @@ private fun SlotBadge(spot: ForecastSlot.Spot, locale: Locale, modifier: Modifie
 }
 
 /** Places the element with its centre at ([x], [y]) inside the chart box. */
+/** Faint dashed lines at the round altitudes of [MountainProfile.gridAltitudes], under the levels' own. */
+private fun DrawScope.drawGridRules(ys: List<Float>, left: Float, color: Color) {
+    for (ly in ys) {
+        drawLine(
+            color.copy(alpha = 0.35f), Offset(left, ly), Offset(size.width, ly), strokeWidth = 0.5.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx())),
+        )
+    }
+}
+
+/** "2,500 m" on the left at each round altitude, to read the freezing level by. */
+@Composable
+private fun GridLabels(profile: MountainProfile, locale: Locale, y: (Int) -> Dp) {
+    for (altitude in profile.gridAltitudes) {
+        Text(
+            metres(altitude, locale),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            modifier = Modifier.width(AXIS_WIDTH).centredAt(AXIS_WIDTH / 2, y(altitude)),
+        )
+    }
+}
+
 internal fun Modifier.centredAt(x: Dp, y: Dp) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     layout(placeable.width, placeable.height) {
