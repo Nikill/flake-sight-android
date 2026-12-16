@@ -1,0 +1,19 @@
+Flake Sight affiche les webcams des stations de ski françaises, dans les Alpes, les Pyrénées, le Jura, les Vosges et le Massif central.
+
+Pour chaque station, vous voyez la dernière image de chaque caméra avec l'heure à laquelle elle a été prise, et non l'heure du téléchargement. Une image ancienne est signalée comme telle.
+
+Ce que fait l'application :
+• Plus de 140 stations et plus de 400 webcams, dans une liste ou sur une carte
+• Tri par nom ou par distance depuis votre position
+• Panoramas en grand, à faire défiler du doigt
+• Prévisions sur cinq jours pour chaque station : neige attendue au sommet, températures, jours de neige fraîche sous le soleil
+• Hauteurs de neige et risque d'avalanche issus des bulletins de Météo-France
+• L'image prise vers 16 h sur chacun des sept derniers jours, pour comparer l'enneigement
+• Favoris, qui décident de l'ordre de la liste et de la station suivie par le widget
+• Widget pour l'écran d'accueil
+• Alertes poudreuse : une notification quand de fortes chutes de neige sont prévues sur une station favorite
+• Partage d'une station ou d'une image
+
+Sans compte, sans publicité, sans statistiques d'usage, sans suivi : Flake Sight ne collecte aucune donnée personnelle.
+
+Les images appartiennent aux stations et aux sociétés qui exploitent les caméras (Webcam HD, Skaping, Roundshot, Viewsurf et sites des stations). Chaque image indique sa source et renvoie vers la page officielle. Prévisions météo : Open-Meteo.com, CC BY 4.0. Bulletins d'avalanche : Météo-France, Licence Ouverte 2.0.
