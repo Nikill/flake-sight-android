@@ -674,6 +674,7 @@ private fun ResortRows(
     val favoriteIDs = favorites.map { it.resortID }.toSet()
     val groupedCount = if (favoritesOnTop) resorts.takeWhile { it.id in favoriteIDs }.size else 0
     val groupColor = MaterialTheme.colorScheme.surfaceContainer
+    val powderAlertResortIDs = rememberPowderAlertResortIDs(favorites, resorts)
     LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 4.dp)) {
         itemsIndexed(resorts, key = { _, resort -> resort.id }) { index, resort ->
             val favorite = favorites.firstOrNull { it.resortID == resort.id }
@@ -786,7 +787,14 @@ private fun ResortRows(
                         }
                     },
                 ) {
-                    Text(resort.name)
+                    if (resort.id in powderAlertResortIDs) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(resort.name, modifier = Modifier.weight(1f, fill = false))
+                            PowderAlertBadge()
+                        }
+                    } else {
+                        Text(resort.name)
+                    }
                 }
             }
         }

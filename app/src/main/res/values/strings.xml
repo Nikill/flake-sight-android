@@ -417,4 +417,6 @@
     <string name="powder_expected_by">%1$s expected by %2$s</string>
     <string name="privacy_powder_alerts">If you turn on powder alerts, your phone checks the forecast of your favourite resorts a few times a day in the background, with the same requests to Open-Meteo, and prepares the notifications itself. Your alert settings and the snowfalls already announced are stored on your device only.</string>
     <string name="ski_area">%1$s ski area</string>
+    <string name="powder_badge">Powder</string>
+    <string name="powder_alert">Powder alert</string>
 </resources>
