@@ -105,15 +105,28 @@ fun Iterable<Resort>.nearest(count: Int, location: Coordinate): List<Resort> =
 
 /**
  * The resorts the map opens on before the user's position is known: those of
- * North America for someone whose region is the United States or Canada, the
+ * North America for someone whose region is the United States or Canada, those
+ * of East Asia for someone in Japan, Korea, China, Taiwan or Hong Kong, the
  * European ones for everyone else. Framing every resort would show an ocean
- * between two clusters of pins. Port of `onHomeContinent(regionCode:)`.
+ * between clusters of pins. Port of `onHomeContinent(regionCode:)`.
  */
 fun Iterable<Resort>.onHomeContinent(regionCode: String?): List<Resort> {
-    val northAmerica = setOf("US", "CA")
-    val american = regionCode != null && regionCode in northAmerica
-    val resorts = filter { (it.country in northAmerica) == american }
+    val home = HomeContinent.of(regionCode)
+    val resorts = filter { HomeContinent.of(it.country) == home }
     return resorts.ifEmpty { toList() }
+}
+
+/** The clusters of resorts the map can open on. Port of `HomeContinent`. */
+internal enum class HomeContinent {
+    EUROPE, NORTH_AMERICA, EAST_ASIA;
+
+    companion object {
+        fun of(regionCode: String?): HomeContinent = when (regionCode) {
+            "US", "CA" -> NORTH_AMERICA
+            "JP", "KR", "CN", "TW", "HK" -> EAST_ASIA
+            else -> EUROPE
+        }
+    }
 }
 
 /**

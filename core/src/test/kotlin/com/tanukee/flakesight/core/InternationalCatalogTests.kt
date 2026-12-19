@@ -50,6 +50,8 @@ class InternationalCatalogTests {
             "sierra-nevada; ES; Andalousie; 37.09; -3.40; Europe/Madrid",
             "vail; US; Colorado; 39.61; -106.37; America/Denver",
             "alyeska; US; Alaska; 60.97; -149.10; America/Anchorage",
+            "niseko-grand-hirafu; JP; Hokkaidō; 42.86; 140.70; Asia/Tokyo",
+            "hakuba-happo-one; JP; Nagano; 36.70; 137.81; Asia/Tokyo",
         ],
     )
     fun everyCountryHasItsMountains(id: String, country: String, region: String, latitude: Double, longitude: Double, timeZone: String) {
@@ -111,11 +113,13 @@ class HomeContinentTests {
 
     @Test
     fun theMapOpensOnTheUsersContinent() {
-        val resorts = listOf(resort("megeve", "FR"), resort("zermatt", "CH"), resort("vail", "US"))
+        val resorts = listOf(resort("megeve", "FR"), resort("zermatt", "CH"), resort("vail", "US"), resort("niseko", "JP"))
         assertEquals(listOf("megeve", "zermatt"), resorts.onHomeContinent("FR").map { it.id })
         assertEquals(listOf("megeve", "zermatt"), resorts.onHomeContinent(null).map { it.id })
         assertEquals(listOf("vail"), resorts.onHomeContinent("US").map { it.id })
         assertEquals(listOf("vail"), resorts.onHomeContinent("CA").map { it.id })
+        assertEquals(listOf("niseko"), resorts.onHomeContinent("JP").map { it.id })
+        assertEquals(listOf("niseko"), resorts.onHomeContinent("KR").map { it.id })
     }
 
     @Test
