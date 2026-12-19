@@ -64,6 +64,8 @@ class DisabledContentStore(
     private val file: File,
     private val http: HttpClient = UrlConnectionHttpClient,
     private val url: String = DisabledContent.URL,
+    /** Adds the open count parameters to the request (decision D37). The app passes one; tests and other callers leave it out. */
+    private val openCounter: OpenCounter? = null,
 ) {
     private val state = MutableStateFlow(
         runCatching { DisabledContent.json.decodeFromString<DisabledContent>(file.readText()) }.getOrDefault(DisabledContent.NONE),
@@ -74,11 +76,18 @@ class DisabledContentStore(
 
     /** Fetches the list and stores it. Returns `true` if it changed, so the caller can rebuild what it shows. */
     suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
-        val content = runCatching {
-            val response = http.get(url, useCaches = false)
-            if (response.statusCode !in 200..299) return@runCatching null
-            DisabledContent.json.decodeFromString<DisabledContent>(response.body.decodeToString())
-        }.getOrNull()
+        val count = openCounter?.begin()
+        val requestURL = if (count != null) openCounter.url(url, count) else url
+        val body = runCatching {
+            val response = http.get(requestURL, useCaches = false)
+            if (response.statusCode !in 200..299) error("HTTP ${response.statusCode}")
+            response.body
+        }.getOrElse {
+            // The server did not count this request: the next one carries the flags.
+            if (count != null) openCounter.cancel(count)
+            return@withContext false
+        }
+        val content = runCatching { DisabledContent.json.decodeFromString<DisabledContent>(body.decodeToString()) }.getOrNull()
         if (content == null || content == state.value) return@withContext false
         // Applied even if it could not be kept for the next launch.
         runCatching { file.writeTextAtomically(DisabledContent.json.encodeToString(content)) }

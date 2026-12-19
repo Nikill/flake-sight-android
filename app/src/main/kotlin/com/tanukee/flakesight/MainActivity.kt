@@ -92,6 +92,7 @@ import com.tanukee.flakesight.core.ResortSortOrder
 import com.tanukee.flakesight.core.SnowDepthReport
 import com.tanukee.flakesight.core.SnowDepthStore
 import com.tanukee.flakesight.core.SnowTotals
+import com.tanukee.flakesight.core.TopResort
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.LaunchedEffect
@@ -294,6 +295,13 @@ fun ResortBrowser(
         repository.sortedResorts(sortOrder, favorites.map { it.resortID }, favoritesOnTop, sortLocation, snowTotals)
             .matching(searchText, repository.skiAreaNamesByResort)
     }
+    // The nearest resort with fresh snow and sun, for the banner over the list (iOS #160): none during
+    // a search, before the user is located or the snow totals are in, or when no resort qualifies.
+    val userLocation = locationProvider.location
+    val topResort = remember(repository, snowTotals, userLocation, searchText.isEmpty()) {
+        val totals = snowTotals
+        if (searchText.isEmpty() && userLocation != null && totals != null) TopResort.pick(repository.resorts, totals, userLocation) else null
+    }
     // A change that could not be saved is said, not silently dropped (`FavoritesSaveFailure` on iOS).
     var saveFailure by remember { mutableStateOf<String?>(null) }
     val changeFavorites: (FavoritesStore.() -> Unit) -> Unit = { change ->
@@ -337,6 +345,7 @@ fun ResortBrowser(
         onShowAbout = { isShowingAbout = true },
         sortLocation = sortLocation,
         isSidebar = isSidebar,
+        topResort = topResort,
     )
     val requestMapLocation = rememberLocationRequest(locationProvider)
     @Composable
@@ -506,6 +515,8 @@ fun ResortListScreen(
     sortLocation: Coordinate? = null,
     /** Beside the selected resort or the map on a wide window, as the iPad and unfolded iPhone sidebar. */
     isSidebar: Boolean = false,
+    /** The resort the banner over the list puts forward, `null` for no banner. */
+    topResort: TopResort? = null,
 ) {
     Scaffold(
         topBar = {
@@ -547,7 +558,7 @@ fun ResortListScreen(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                 )
             }
-            ResortRows(resorts, favorites, favoritesOnTop, onSelect, onToggleFavorite, sortOrder, sortLocation, snowTotals, snowDepthReport, selectedResortID)
+            ResortRows(resorts, favorites, favoritesOnTop, onSelect, onToggleFavorite, sortOrder, sortLocation, snowTotals, snowDepthReport, selectedResortID, topResort)
         }
     }
 }
@@ -664,6 +675,7 @@ private fun ResortRows(
     snowTotals: SnowTotals?,
     snowDepthReport: SnowDepthReport?,
     selectedResortID: String?,
+    topResort: TopResort?,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     // A new order, or the position arriving, starts from the top; the list would otherwise stay on the row that was visible.
@@ -674,7 +686,17 @@ private fun ResortRows(
     val favoriteIDs = favorites.map { it.resortID }.toSet()
     val groupedCount = if (favoritesOnTop) resorts.takeWhile { it.id in favoriteIDs }.size else 0
     val groupColor = MaterialTheme.colorScheme.surfaceContainer
+    val powderAlertResortIDs = rememberPowderAlertResortIDs(favorites, resorts)
     LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 4.dp)) {
+        if (topResort != null) {
+            item(key = "top-resort") {
+                TopResortBanner(
+                    topResort,
+                    onOpen = { onSelect(topResort.resort) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
+        }
         itemsIndexed(resorts, key = { _, resort -> resort.id }) { index, resort ->
             val favorite = favorites.firstOrNull { it.resortID == resort.id }
             val isGrouped = index < groupedCount
@@ -786,7 +808,14 @@ private fun ResortRows(
                         }
                     },
                 ) {
-                    Text(resort.name)
+                    if (resort.id in powderAlertResortIDs) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(resort.name, modifier = Modifier.weight(1f, fill = false))
+                            PowderAlertBadge()
+                        }
+                    } else {
+                        Text(resort.name)
+                    }
                 }
             }
         }
