@@ -326,4 +326,10 @@
     <string name="powder_badge">Poudreuse</string>
     <string name="powder_alert">Alerte poudreuse</string>
     <string name="precipitation_radar">Radar des précipitations</string>
+    <string name="top_resort">Top station</string>
+    <string name="top_resort_fresh_snow">%1$s en %2$d jours</string>
+    <string name="sunny_today">Soleil aujourd\'hui</string>
+    <string name="sunny_tomorrow">Soleil demain</string>
+    <string name="sunny_spells_today">Éclaircies aujourd\'hui</string>
+    <string name="sunny_spells_tomorrow">Éclaircies demain</string>
 </resources>

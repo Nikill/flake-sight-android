@@ -420,4 +420,10 @@
     <string name="powder_badge">Powder</string>
     <string name="powder_alert">Powder alert</string>
     <string name="precipitation_radar">Precipitation Radar</string>
+    <string name="top_resort">Top resort</string>
+    <string name="top_resort_fresh_snow">%1$s in %2$d days</string>
+    <string name="sunny_today">Sunny today</string>
+    <string name="sunny_tomorrow">Sunny tomorrow</string>
+    <string name="sunny_spells_today">Sunny spells today</string>
+    <string name="sunny_spells_tomorrow">Sunny spells tomorrow</string>
 </resources>
