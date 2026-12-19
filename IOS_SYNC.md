@@ -6,12 +6,12 @@ The iOS app ([Nikill/ski-patrol](https://github.com/Nikill/ski-patrol)) is the r
 
 | Field | Value |
 |---|---|
-| iOS commit last synced | `76410ca` (dev, "Merge pull request #158 from Nikill/feature/powder-alert-badge"), version 1.6 |
-| Synced on | 2026-12-16 |
+| iOS commit last synced | `5b1d499` (dev, "Merge pull request #171 from Nikill/feature/open-counter"), version 1.7 |
+| Synced on | 2026-12-19 |
 
 Each sync reads the iOS commits after this one, ports what applies to Android, then updates this table in the same pull request.
 
-This sync ported the `CHANGELOG.md` entries of 1.5 and 1.6, up to the ski areas (#156) and the powder badge (#158) on `dev`, ahead of `main`. The next sync reads `dev` again.
+This sync ported the `CHANGELOG.md` entries of 1.7 so far on `dev`, ahead of `main`: the precipitation radar link (#163), the Japanese localisation (#165), the 34 Japanese resorts (#166), the Top resort banner (#160) and the anonymous open count (#171). The next sync reads `dev` again.
 
 Left for a decision of the developer, not ported yet: resorts in the system search (Spotlight, #114; Android has no system-wide app search of the same kind, App Search or launcher shortcuts would be the nearest), driving times by car from Apple Maps (#137; Google's Routes API needs a key and a paid account), and the map-first home with the list in a sheet on phones (#97, a large change of the phone layout). Apple-only or parked: the CarPlay card width, the Watch complication's night schedule, the smooth sheet drag fix.
 
@@ -21,7 +21,7 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 - When copying the catalogue, set `CatalogUpdate.BUNDLED_CATALOG_VERSION` to the iOS `MARKETING_VERSION` of the commit it comes from: `catalog-updates.json` names iOS versions in `appliesBefore`, and Android compares them with that constant, not with its own version.
 - A change to a SkiPatrolKit test is mirrored in the Kotlin test of the same name in the same pull request. The Swift tests are the specification of `core`.
 - Apple-only changes are skipped: CarPlay, `PrivacyInfo.xcprivacy`, the Xcode project, App Store material under `marketing/`.
-- Every new user-visible string is added to `app/src/main/res/values/strings.xml` (British English) and `values-fr/strings.xml` (French).
+- Every new user-visible string is added to `app/src/main/res/values/strings.xml` (British English), `values-fr/strings.xml` (French) and `values-ja/strings.xml` (Japanese, from the iOS `Localizable.xcstrings` when the English matches).
 
 ## Port status
 
@@ -41,7 +41,10 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 | `DisabledContent`, `DisabledContentLoader`, `ResortRepository.removing` | Ported | `core/.../DisabledContent.kt`: `DisabledContentStore` keeps the last list in the app's files instead of the App Group; the app refreshes it each time it comes to the foreground and redraws the widget when it changed. The list, the widget, its settings and the background capture start from it |
 | `DisabledContentTests` | Ported | `sharedStateStoresTheList` becomes a file round trip; `watchPayloadCarriesTheList` with Wear OS |
 | `CatalogUpdate`, `CatalogUpdateLoader`, `ResortRepository.applying`, `available()` | Ported | `core/.../CatalogUpdate.kt`: `CatalogUpdateStore` keeps the last update in the app's files; refreshed with the withdrawal list each time the app comes to the foreground, the widget redrawn when either changed. `available(update, disabled)` applies the update then the withdrawals. Versions compared with `BUNDLED_CATALOG_VERSION` (see Rules) |
-| `CatalogRules` | Ported | `core/.../CatalogRules.kt` |
+| `CatalogRules` | Ported | `core/.../CatalogRules.kt`; Japan as a foreign country (D36) and altitudes from 100 m; `HomeContinent` frames East Asia for a Japanese, Korean, Chinese, Taiwanese or Hong Kong region |
+| `PrecipitationRadar` | Ported | `core/.../PrecipitationRadar.kt`; the "Precipitation Radar" link under the weather card opens Windy in a Custom Tab. `PrecipitationRadarTests` ported |
+| `TopResort`, `SnowTotals.Day` | Ported | `core/.../TopResort.kt`, days as `LocalDate`s; the banner over the list in `TopResortBanner.kt`, its sentences the app's strings. `TopResortTests` ported, `wording` checks the centimetres the app formats |
+| `OpenCounter` (decision D37) | Ported | `core/.../OpenCounter.kt` with `p=android`; the last count in its own app preferences behind `OpenCounter.Storage`, the version from the package; passed to the app's `DisabledContentStore`. `OpenCounterTests` ported, the loader tests on `DisabledContentStore` |
 | `CatalogUpdateTests` | Ported | `decodesTheFileAndStoresIt` becomes a file round trip, plus `failedRefreshKeepsTheStoredUpdate`; `travelsToTheWatch` with Wear OS |
 | `Resort.distance`, `nearest` | Ported | `distanceFrom`, `Iterable<Resort>.nearest` |
 | `DistanceSortingTests` | Ported | read `sortedResorts` instead of `resortsByFavorites` until CarPlay and the Watch are ported |
