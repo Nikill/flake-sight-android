@@ -30,7 +30,7 @@ SKIPATROL_LIVE_TESTS=1 ./gradlew :core:test --tests '*LiveSourceTests' --rerun
 - Every user-visible string goes in `strings.xml` (British English, "Favourites") with its French translation in `values-fr/strings.xml`. Identifiers use American spelling (`favorites`).
 - Freshness is the camera's capture time, never the download time. A webcam is video only when `Webcam.hasLiveStream` is true.
 - `ResortCatalog.json` is copied from the iOS repository and never edited here (see `IOS_SYNC.md`).
-- No analytics, no account, no server of our own: same privacy promise as the iOS app.
+- No analytics, no identifier, no account, no server of our own: same privacy promise as the iOS app. The only count is the anonymous open count of decision D37 (`OpenCounter`), said in the privacy policy.
 
 ## Verification before reporting done
 
