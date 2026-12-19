@@ -1,6 +1,7 @@
 package com.tanukee.flakesight.core
 
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * How much snow fell lately and how much is coming, per resort, at the level
@@ -20,14 +21,28 @@ data class SnowTotals(val entries: Map<String, Entry>, val fetchedAt: Instant) {
     /**
      * One resort's totals, in centimetres, and the sky there now, which rides on
      * the same request ([ForecastService.snowTotals]); `null` when Open-Meteo sent
-     * no current weather code: the totals still count.
+     * no current weather code: the totals still count. [days] holds every day of
+     * the answer, the past ones then today and the forecast, for the list's top
+     * resort banner ([TopResort]); empty when the dates could not be read.
      */
-    data class Entry(val recent: Double, val forecast: Double, val current: CurrentWeather? = null) {
+    data class Entry(
+        val recent: Double,
+        val forecast: Double,
+        val current: CurrentWeather? = null,
+        val days: List<Day> = emptyList(),
+    ) {
         operator fun get(kind: Kind): Double = when (kind) {
             Kind.RECENT -> recent
             Kind.FORECAST -> forecast
         }
     }
+
+    /**
+     * One day at the resort's [snowRankingLevel]: its date at the resort, its
+     * snowfall in centimetres and its sky, `null` when Open-Meteo sent no daily
+     * weather code.
+     */
+    data class Day(val date: LocalDate, val snowfall: Double, val condition: WeatherCondition?)
 
     /** Centimetres for the resort, or `null` when it was not fetched. */
     fun amount(kind: Kind, resortID: String): Double? = entries[resortID]?.get(kind)
