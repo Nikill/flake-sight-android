@@ -44,7 +44,12 @@ import com.tanukee.flakesight.core.ForecastLevel
 import com.tanukee.flakesight.core.PastSnowfall
 import com.tanukee.flakesight.core.Resort
 import com.tanukee.flakesight.core.ResortForecast
+import com.tanukee.flakesight.core.SnowDepthHistoryService
+import com.tanukee.flakesight.core.SnowDepthTrend
 import com.tanukee.flakesight.core.SnowfallPeriod
+import android.icu.text.DateFormat
+import android.icu.util.TimeZone
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -52,6 +57,9 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
+
+/** The bulletins' history by massif, kept until the day changes in French time. */
+internal val snowDepthHistoryService = SnowDepthHistoryService()
 
 /**
  * The snow fallen over the last 7 days, 30 days or the season so far, in a tinted
@@ -69,6 +77,19 @@ internal fun PastSnowCard(forecast: ResortForecast, resort: Resort) {
     var past by remember(resort.id) { mutableStateOf(forecastService.cachedPastSnowfall(resort)) }
     var isLoading by remember(resort.id) { mutableStateOf(false) }
     var hasFailed by remember(resort.id) { mutableStateOf(false) }
+    // The bulletins' depth over the period when the resort has a massif (iOS #122), Open-Meteo's estimate otherwise.
+    val massif = resort.avalancheMassif
+    var history by remember(resort.id) { mutableStateOf(massif?.let(snowDepthHistoryService::cachedHistory)) }
+    LaunchedEffect(resort.id, period) {
+        if (period == SnowfallPeriod.LAST_WEEK || massif == null || history != null) return@LaunchedEffect
+        try {
+            history = snowDepthHistoryService.history(massif)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Without the file, the model's curve stays.
+        }
+    }
     LaunchedEffect(resort.id, period) {
         if (period == SnowfallPeriod.LAST_WEEK || past != null) return@LaunchedEffect
         isLoading = true
@@ -114,7 +135,10 @@ internal fun PastSnowCard(forecast: ResortForecast, resort: Resort) {
             hasFailed -> Text(stringResource(R.string.past_snow_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val shown = past
-        if (period != SnowfallPeriod.LAST_WEEK && shown != null && shown.hasDepths(period, now, resort.timeZone)) {
+        val trend = SnowDepthTrend.make(period, resort, history, now)
+        if (trend != null) {
+            SnowDepthTrendChart(trend, period)
+        } else if (period != SnowfallPeriod.LAST_WEEK && shown != null && shown.hasDepths(period, now, resort.timeZone)) {
             PastSnowDepthChart(shown, period, resort, now)
         }
     }
@@ -160,15 +184,94 @@ private fun pastDepthSentence(past: PastSnowfall, period: SnowfallPeriod, resort
  */
 @Composable
 private fun PastSnowDepthChart(past: PastSnowfall, period: SnowfallPeriod, resort: Resort, now: Instant) {
-    val locale: Locale = LocalConfiguration.current.locales[0]
     val series = past.levels.mapNotNull { level ->
         val points = past.depths(period, level, now, resort.timeZone)
-        if (points.size >= PastSnowfall.MINIMUM_DEPTH_POINTS) level.level to points else null
+        if (points.size >= PastSnowfall.MINIMUM_DEPTH_POINTS) level.level to points.map { it.date to it.centimetres } else null
     }
-    val first = series.minOf { (_, points) -> points.first().date }
-    val last = series.maxOf { (_, points) -> points.last().date }
+    val title = stringResource(R.string.past_depth_title)
+    val sentence = pastDepthSentence(past, period, resort, now)
+    DepthChart(
+        series = series,
+        period = period,
+        title = title,
+        subtitle = sentence,
+        spoken = listOfNotNull(title, sentence).joinToString(". "),
+        footer = { Text(stringResource(R.string.past_depth_model_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+    )
+}
+
+/**
+ * The bulletins' snow on the ground at the summit and in the village over the
+ * period, each level's last and highest day under it ("105 cm on 15 Jan · highest
+ * 150 cm on 10 Dec"), and whose figures they are, as the licence asks. Port of
+ * `SnowDepthTrendChart` (iOS #122).
+ */
+@Composable
+private fun SnowDepthTrendChart(trend: SnowDepthTrend, period: SnowfallPeriod) {
+    val locale: Locale = LocalConfiguration.current.locales[0]
+    val title = stringResource(R.string.past_depth_title)
+    val source = stringResource(R.string.snow_depth_trend_source, shortDay(trend.lastDay, locale))
+    val summaries = trend.levels.mapNotNull { level -> trendSummary(level, locale)?.let { level.level to it } }
+    val spoken = summaries.map { (level, summary) -> stringResource(R.string.snow_depth_trend_spoken, levelName(level, locale), summary) }
+    DepthChart(
+        series = trend.levels.map { level -> level.level to level.points.map { it.date to it.centimetres.toDouble() } },
+        period = period,
+        title = title,
+        subtitle = source,
+        spoken = (listOf(title, source) + spoken).joinToString(" "),
+        footer = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                summaries.forEachIndexed { index, (_, summary) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(DepthColors[index % DepthColors.size]))
+                        Text(summary, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** "105 cm on 15 Jan · highest 150 cm on 10 Dec", or "90 cm on 14 Jan, the highest". */
+@Composable
+private fun trendSummary(level: SnowDepthTrend.Level, locale: Locale): String? {
+    val latest = level.latest ?: return null
+    val maximum = level.maximum ?: return null
+    val now = centimetres(latest.centimetres, locale)
+    val day = shortDay(latest.date, locale)
+    return if (level.endsAtItsHighest) {
+        stringResource(R.string.snow_depth_trend_highest, now, day)
+    } else {
+        stringResource(R.string.snow_depth_trend_summary, now, day, centimetres(maximum.centimetres, locale), shortDay(maximum.date, locale))
+    }
+}
+
+/** "15 Jan", "15 janv.", "1月15日". */
+private fun shortDay(date: LocalDate, locale: Locale): String =
+    DateFormat.getInstanceForSkeleton("dMMM", locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .format(java.util.Date.from(date.atStartOfDay(java.time.ZoneOffset.UTC).toInstant()))
+
+/** The summit in the snow blue, the village lighter. */
+private val DepthColors = listOf(SnowBlue, SnowBlue.copy(alpha = 0.5f))
+
+/**
+ * Snow on the ground each day of the period, one line per level (summit and
+ * village), each from the ground, drawn in Compose.
+ */
+@Composable
+private fun DepthChart(
+    series: List<Pair<ForecastLevel, List<Pair<LocalDate, Double>>>>,
+    period: SnowfallPeriod,
+    title: String,
+    subtitle: String?,
+    spoken: String,
+    footer: @Composable () -> Unit,
+) {
+    val locale: Locale = LocalConfiguration.current.locales[0]
+    val first = series.minOf { (_, points) -> points.first().first }
+    val last = series.maxOf { (_, points) -> points.last().first }
     val dayCount = max(1L, ChronoUnit.DAYS.between(first, last)).toFloat()
-    val highest = series.maxOf { (_, points) -> points.maxOf { it.centimetres } }
+    val highest = series.maxOf { (_, points) -> points.maxOf { it.second } }
     // Round steps on the axis: 25, 50, 100 cm.
     val step = when {
         highest <= 100 -> 25.0
@@ -176,9 +279,7 @@ private fun PastSnowDepthChart(past: PastSnowfall, period: SnowfallPeriod, resor
         else -> 100.0
     }
     val top = max(step, ceil(highest / step) * step)
-    val sentence = pastDepthSentence(past, period, resort, now)
-    val title = stringResource(R.string.past_depth_title)
-    val colors = listOf(SnowBlue, SnowBlue.copy(alpha = 0.5f))
+    val colors = DepthColors
     val grid = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
     // A tick a week over a month, a tick a month over the season.
     val axisFormat = DateTimeFormatter.ofPattern(if (period == SnowfallPeriod.SEASON) "LLL" else "d MMM", locale)
@@ -188,7 +289,7 @@ private fun PastSnowDepthChart(past: PastSnowfall, period: SnowfallPeriod, resor
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            sentence?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             series.forEachIndexed { index, (level, _) ->
@@ -198,7 +299,7 @@ private fun PastSnowDepthChart(past: PastSnowfall, period: SnowfallPeriod, resor
                 }
             }
         }
-        Row(Modifier.clearAndSetSemantics { contentDescription = listOfNotNull(title, sentence).joinToString(". ") }) {
+        Row(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
             Column(verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End, modifier = Modifier.height(170.dp).padding(end = 6.dp)) {
                 Text(centimetres(top.toInt(), locale), style = MaterialTheme.typography.labelSmall)
                 Text(centimetres((top / 2).toInt(), locale), style = MaterialTheme.typography.labelSmall)
@@ -217,16 +318,16 @@ private fun PastSnowDepthChart(past: PastSnowfall, period: SnowfallPeriod, resor
                     series.forEachIndexed { index, (_, points) ->
                         val color = colors[index % colors.size]
                         val line = Path()
-                        points.forEachIndexed { pointIndex, point ->
-                            val x = size.width * ChronoUnit.DAYS.between(first, point.date) / dayCount
-                            val y = size.height * (1 - (point.centimetres / top).toFloat())
+                        points.forEachIndexed { pointIndex, (date, depth) ->
+                            val x = size.width * ChronoUnit.DAYS.between(first, date) / dayCount
+                            val y = size.height * (1 - (depth / top).toFloat())
                             if (pointIndex == 0) line.moveTo(x, y) else line.lineTo(x, y)
                         }
                         // Each level from the ground, not stacked on the one below.
                         val area = Path().apply {
                             addPath(line)
-                            val lastX = size.width * ChronoUnit.DAYS.between(first, points.last().date) / dayCount
-                            val firstX = size.width * ChronoUnit.DAYS.between(first, points.first().date) / dayCount
+                            val lastX = size.width * ChronoUnit.DAYS.between(first, points.last().first) / dayCount
+                            val firstX = size.width * ChronoUnit.DAYS.between(first, points.first().first) / dayCount
                             lineTo(lastX, size.height)
                             lineTo(firstX, size.height)
                             close()
@@ -248,11 +349,7 @@ private fun PastSnowDepthChart(past: PastSnowfall, period: SnowfallPeriod, resor
                 }
             }
         }
-        Text(
-            stringResource(R.string.past_depth_model_note),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        footer()
     }
 }
 

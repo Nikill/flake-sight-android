@@ -318,4 +318,8 @@
     <string name="sunny_spells_tomorrow">明日は晴れ間あり</string>
     <string name="top_resort_within">おすすめスキー場の範囲</string>
     <string name="top_resort_radius_footer">スキー場リスト上部のバナーは、この直線距離以内で新雪と晴れ間のある最寄りのスキー場を表示します。</string>
+    <string name="snow_depth_trend_source">コース外、Météo-France雪崩情報(最新:%1$s)</string>
+    <string name="snow_depth_trend_summary">%2$sに%1$s · 最大は%4$sの%3$s</string>
+    <string name="snow_depth_trend_highest">%2$sに%1$s(期間中の最大)</string>
+    <string name="snow_depth_trend_spoken">積雪深、%1$s:%2$s。</string>
 </resources>

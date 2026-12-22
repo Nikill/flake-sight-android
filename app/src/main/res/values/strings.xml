@@ -428,4 +428,8 @@
     <string name="sunny_spells_tomorrow">Sunny spells tomorrow</string>
     <string name="top_resort_within">Top Resort Within</string>
     <string name="top_resort_radius_footer">The banner over the resort list puts forward the nearest resort with fresh snow and sun, up to this distance as the crow flies.</string>
+    <string name="snow_depth_trend_source">Off-piste, Météo-France avalanche bulletins, last of %1$s</string>
+    <string name="snow_depth_trend_summary">%1$s on %2$s · highest %3$s on %4$s</string>
+    <string name="snow_depth_trend_highest">%1$s on %2$s, the highest</string>
+    <string name="snow_depth_trend_spoken">Snow depth, %1$s: %2$s.</string>
 </resources>
