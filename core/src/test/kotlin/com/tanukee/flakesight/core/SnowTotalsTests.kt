@@ -3,6 +3,7 @@ package com.tanukee.flakesight.core
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import java.time.Duration
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -25,6 +26,9 @@ class SnowTotalsTests {
             return """{"latitude": 45.76, "longitude": 6.59, "daily": {"time": [$days], "snowfall_sum": [$snow]}$currentBlock}"""
         }
 
+        /** The entry without its days, which the totals tests leave aside. */
+        fun withoutDays(entry: SnowTotals.Entry?): SnowTotals.Entry? = entry?.copy(days = emptyList())
+
         val resorts = listOf(resort("a"), resort("b"))
         val body = "[${location()}, ${location(snow = "0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30")}]"
     }
@@ -39,7 +43,7 @@ class SnowTotalsTests {
     @Test
     fun oneLocationPerResortAtItsSummit() {
         assertEquals(
-            "$BASE?latitude=45.76,45.76&longitude=6.59,6.59&elevation=2700,1650&daily=snowfall_sum&current=weather_code,is_day&past_days=7&forecast_days=5&timezone=Europe/Paris,Europe/Paris",
+            "$BASE?latitude=45.76,45.76&longitude=6.59,6.59&elevation=2700,1650&daily=weather_code,snowfall_sum&current=weather_code,is_day&past_days=7&forecast_days=5&timezone=Europe/Paris,Europe/Paris",
             ForecastService.snowTotalsRequestURL(listOf(resort("a"), resort("b", summit = null)), BASE),
         )
     }
@@ -64,8 +68,36 @@ class SnowTotalsTests {
     @Test
     fun pastDaysAreRecentAndTheRestIsForecast() {
         val entries = ForecastService.snowTotalsEntries(body.encodeToByteArray(), resorts)
-        assertEquals(SnowTotals.Entry(recent = 3.0, forecast = 14.5), entries["a"])
-        assertEquals(SnowTotals.Entry(recent = 0.0, forecast = 30.0), entries["b"])
+        assertEquals(SnowTotals.Entry(recent = 3.0, forecast = 14.5), withoutDays(entries["a"]))
+        assertEquals(SnowTotals.Entry(recent = 0.0, forecast = 30.0), withoutDays(entries["b"]))
+    }
+
+    /** The days come along for the top resort banner, each with its sky when the answer has a daily weather code. */
+    @Test
+    fun everyDayComesWithItsSnowAndSky() {
+        val days = (8..19).joinToString(", ") { "\"2027-01-%02d\"".format(it) }
+        val body = """{"daily": {"time": [$days], "weather_code": [0, 1, 2, 3, 45, 61, 71, 0, 0, 0, 0, null], """ +
+            """"snowfall_sum": [1, 0, 0, 0, 0, 2, null, 0.5, 10, 0, 4, 0]}}"""
+        val entry = ForecastService.snowTotalsEntries(body.encodeToByteArray(), listOf(resort("a")))["a"]!!
+        assertEquals(12, entry.days.size)
+        assertEquals(listOf(1.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.5, 10.0, 0.0, 4.0, 0.0), entry.days.map { it.snowfall })
+        assertEquals(
+            listOf(
+                WeatherCondition.CLEAR, WeatherCondition.PARTLY_CLOUDY, WeatherCondition.PARTLY_CLOUDY, WeatherCondition.CLOUDY,
+                WeatherCondition.FOG, WeatherCondition.RAIN, WeatherCondition.SNOW, WeatherCondition.CLEAR, WeatherCondition.CLEAR,
+                WeatherCondition.CLEAR, WeatherCondition.CLEAR, null,
+            ),
+            entry.days.map { it.condition },
+        )
+        assertEquals(LocalDate.of(2027, 1, 8), entry.days.first().date)
+    }
+
+    /** Without a daily weather code the days have no sky, and the totals stand. */
+    @Test
+    fun daysWithoutWeatherCodeHaveNoSky() {
+        val entries = ForecastService.snowTotalsEntries(body.encodeToByteArray(), resorts)
+        assertEquals(12, entries["a"]?.days?.size)
+        assertTrue(entries["a"]!!.days.all { it.condition == null })
     }
 
     @Test
@@ -73,7 +105,7 @@ class SnowTotalsTests {
         val body = "[${location(current = "\"time\": \"2027-01-15T14:00\", \"interval\": 900, \"weather_code\": 2, \"is_day\": 1")}, " +
             "${location(current = "\"weather_code\": 0, \"is_day\": 0")}]"
         val entries = ForecastService.snowTotalsEntries(body.encodeToByteArray(), resorts)
-        assertEquals(SnowTotals.Entry(3.0, 14.5, CurrentWeather(WeatherCondition.PARTLY_CLOUDY, isDay = true)), entries["a"])
+        assertEquals(SnowTotals.Entry(3.0, 14.5, CurrentWeather(WeatherCondition.PARTLY_CLOUDY, isDay = true)), withoutDays(entries["a"]))
         assertEquals(CurrentWeather(WeatherCondition.CLEAR, isDay = false), entries["b"]?.current)
     }
 
@@ -82,8 +114,8 @@ class SnowTotalsTests {
     fun aMissingCurrentWeatherLeavesTheTotals() {
         val body = "[${location(current = "\"weather_code\": null, \"is_day\": 1")}, ${location(current = "")}]"
         val entries = ForecastService.snowTotalsEntries(body.encodeToByteArray(), resorts)
-        assertEquals(SnowTotals.Entry(3.0, 14.5), entries["a"])
-        assertEquals(SnowTotals.Entry(3.0, 14.5), entries["b"])
+        assertEquals(SnowTotals.Entry(3.0, 14.5), withoutDays(entries["a"]))
+        assertEquals(SnowTotals.Entry(3.0, 14.5), withoutDays(entries["b"]))
         assertTrue(entries.values.all { it.current == null })
     }
 

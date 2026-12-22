@@ -326,18 +326,18 @@
     <string name="open_meteo_licence">Weather data by Open-Meteo.com, CC BY 4.0.</string>
 
     <!-- Privacy policy: the iOS text, adapted to Android (the widget is part of the app, the map is Google Maps). Keep the public copy in sync. -->
-    <string name="privacy_no_data">Flake Sight collects no personal data. There is no account, no analytics and no tracking.</string>
+    <string name="privacy_no_data">Flake Sight collects no personal data. There is no account, no identifier and no tracking.</string>
     <string name="privacy_favourites">Your favourite resorts and your default resort are stored on your device. The Flake Sight widget, which is part of the app, reads them there, and they never leave your device.</string>
     <string name="privacy_location">Your approximate location is used only when you choose to sort resorts by distance or open the map. It is read on the device at that moment and is never stored or transmitted by Flake Sight.</string>
     <!-- %1$s is the list of webcam platforms, "Webcam HD, Skaping and resort websites". -->
     <string name="privacy_webcams">Webcam images are downloaded directly from the companies and resorts that operate the cameras (%1$s). Like any website you visit, they can see your IP address and the time of your request. Flake Sight sends them nothing else, and their own privacy policies apply to that data.</string>
     <string name="privacy_weather">Weather forecasts come from Open-Meteo (open-meteo.com). The app sends it the coordinates and altitudes of the resort you are viewing, never your own location. Like the webcam providers, Open-Meteo can see your IP address and the time of your request, and its own privacy policy applies to that data.</string>
     <string name="privacy_map">The map is drawn by Google Maps. When you open it, Google receives the area shown, your IP address and information about your device and, if you allow it, uses your location to show your position. Google\'s privacy policy applies to that data.</string>
-    <string name="privacy_tanukee">Each time it opens, the app downloads three short files from tanukee.com, the developer\'s website: the resorts added since this version was released, a list naming any webcams that are no longer shown, and the snow depths of Météo-France\'s avalanche bulletins. The requests carry nothing about you. Like any website, tanukee.com\'s host can see your IP address and the time of your request, and the developer does not use them.</string>
+    <string name="privacy_tanukee">Each time it opens, the app downloads three short files from tanukee.com, the developer\'s website: the resorts added since this version was released, a list naming any webcams that are no longer shown, and the snow depths of Météo-France\'s avalanche bulletins. The request for the list of webcams also says whether it is the first of the day, of the week and of the month on this device, with the app\'s version and platform (Android). That lets the developer count how many people open the app without telling them apart: the requests carry no identifier and nothing else about you. Like any website, tanukee.com\'s host can see your IP address and the time of your request, and the developer does not use them.</string>
     <string name="privacy_storage">Downloaded images are cached on your device to limit network traffic. The last image shown by the widget, and the images of your favourite resorts\' webcams taken around 16:00, are kept in the app\'s storage so they can still be shown later. All are removed when you delete the app.</string>
     <!-- %1$s is the support email address. -->
     <string name="privacy_questions">Questions about this policy can be sent to %1$s.</string>
-    <string name="privacy_last_updated">Last updated: 13 December 2026</string>
+    <string name="privacy_last_updated">Last updated: 19 December 2026</string>
     <!-- Opens the same policy on tanukee.com. -->
     <string name="privacy_online">Read it on tanukee.com</string>
 
@@ -417,4 +417,13 @@
     <string name="powder_expected_by">%1$s expected by %2$s</string>
     <string name="privacy_powder_alerts">If you turn on powder alerts, your phone checks the forecast of your favourite resorts a few times a day in the background, with the same requests to Open-Meteo, and prepares the notifications itself. Your alert settings and the snowfalls already announced are stored on your device only.</string>
     <string name="ski_area">%1$s ski area</string>
+    <string name="powder_badge">Powder</string>
+    <string name="powder_alert">Powder alert</string>
+    <string name="precipitation_radar">Precipitation Radar</string>
+    <string name="top_resort">Top resort</string>
+    <string name="top_resort_fresh_snow">%1$s in %2$d days</string>
+    <string name="sunny_today">Sunny today</string>
+    <string name="sunny_tomorrow">Sunny tomorrow</string>
+    <string name="sunny_spells_today">Sunny spells today</string>
+    <string name="sunny_spells_tomorrow">Sunny spells tomorrow</string>
 </resources>

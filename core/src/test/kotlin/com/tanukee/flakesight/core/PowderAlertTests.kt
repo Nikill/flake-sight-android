@@ -159,6 +159,35 @@ class PowderAlertTests {
         assertEquals(PowderAlertLog(), PowderAlertLog.decoded("not json"))
     }
 
+    @Test
+    fun aSpellIsActiveUntilItsLastDayIsOver() {
+        val log = PowderAlertLog().recording(assertNotNull(alert(listOf(0.0, 25.0, 0.0, 0.0, 0.0))))
+        val settings = PowderAlertSettings(isEnabled = true)
+        val favorites = listOf(resort.id)
+        // Announced on Friday for Saturday: active until Saturday ends.
+        assertEquals(setOf(resort.id), log.activeResortIDs(now, settings, favorites))
+        val saturdayEvening = ForecastDisplayTests.FRIDAY_START.plusSeconds(2 * 86_400 - 60)
+        assertEquals(setOf(resort.id), log.activeResortIDs(saturdayEvening, settings, favorites))
+        val sunday = ForecastDisplayTests.FRIDAY_START.plusSeconds(2 * 86_400)
+        assertTrue(log.activeResortIDs(sunday, settings, favorites).isEmpty())
+    }
+
+    @Test
+    fun noBadgeWhenAlertsAreOffMutedOrNotAFavourite() {
+        val log = PowderAlertLog().recording(assertNotNull(alert(listOf(0.0, 25.0, 0.0, 0.0, 0.0))))
+        val favorites = listOf(resort.id)
+        assertTrue(log.activeResortIDs(now, PowderAlertSettings(isEnabled = false), favorites).isEmpty())
+        val muted = PowderAlertSettings(isEnabled = true, mutedResortIDs = setOf(resort.id))
+        assertTrue(log.activeResortIDs(now, muted, favorites).isEmpty())
+        assertTrue(log.activeResortIDs(now, PowderAlertSettings(isEnabled = true), emptyList()).isEmpty())
+    }
+
+    @Test
+    fun anUnreadableLogIsEmpty() {
+        assertEquals(PowderAlertLog(), PowderAlertLog.decoded(null))
+        assertEquals(PowderAlertLog(), PowderAlertLog.decoded("not json"))
+    }
+
     // Settings
 
     @Test

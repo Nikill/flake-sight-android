@@ -176,6 +176,25 @@ data class PowderAlertLog(val episodes: Map<String, PowderEpisode> = emptyMap())
     fun pruned(now: Instant): PowderAlertLog =
         PowderAlertLog(episodes.filterValues { now < it.lastDay.atStartOfDay(ZoneOffset.UTC).toInstant().plus(RETENTION) })
 
+    /**
+     * The resorts whose announced spell is not over at [now], for the badge on
+     * the resort list: among [favorites] the user still wants alerts for, and
+     * none while alerts are off. A spell is over once its last day has passed,
+     * in the resort's time zone ([zoneOf]).
+     */
+    fun activeResortIDs(
+        now: Instant,
+        settings: PowderAlertSettings,
+        favorites: List<String>,
+        zoneOf: (String) -> ZoneId = { ZoneId.of("Europe/Paris") },
+    ): Set<String> {
+        if (!settings.isEnabled) return emptySet()
+        return settings.watchedResortIDs(favorites).filter { id ->
+            val episode = episodes[id] ?: return@filter false
+            now < episode.lastDay.plusDays(1).atStartOfDay(zoneOf(id)).toInstant()
+        }.toSet()
+    }
+
     fun encoded(): String = json.encodeToString(serializer(), this)
 
     companion object {

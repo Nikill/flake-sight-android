@@ -21,7 +21,7 @@ android {
         applicationId = "com.tanukee.flakesight"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "0.1.0"
 
         // `MAPS_API_KEY=...` in local.properties. Without it the build still works and the map has no tiles.
@@ -48,6 +48,9 @@ android {
             signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The native libraries' symbols go into the bundle, so Play Console can read native crashes and ANRs
+            // (the libraries come from dependencies such as Maps). The R8 mapping file is included on its own.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         }
     }
 
