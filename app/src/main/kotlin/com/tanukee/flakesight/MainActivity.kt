@@ -93,6 +93,7 @@ import com.tanukee.flakesight.core.SnowDepthReport
 import com.tanukee.flakesight.core.SnowDepthStore
 import com.tanukee.flakesight.core.SnowTotals
 import com.tanukee.flakesight.core.TopResort
+import com.tanukee.flakesight.core.ResortListSection
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.LaunchedEffect
@@ -106,6 +107,8 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import android.icu.text.NumberFormat
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import java.util.Locale
 import androidx.compose.ui.text.font.FontWeight
@@ -308,6 +311,12 @@ fun ResortBrowser(
             null
         }
     }
+    // The country listed first (iOS #174): that of the nearest resort when the user is near one, else the
+    // device's region. Worked out on the device; the position is not sent anywhere and not asked for this.
+    val regionCode = LocalConfiguration.current.locales[0].country
+    val userCountry = remember(repository, userLocation, regionCode) {
+        ResortListSection.userCountry(repository.resorts, userLocation, regionCode.ifEmpty { null })
+    }
     // A change that could not be saved is said, not silently dropped (`FavoritesSaveFailure` on iOS).
     var saveFailure by remember { mutableStateOf<String?>(null) }
     val changeFavorites: (FavoritesStore.() -> Unit) -> Unit = { change ->
@@ -352,6 +361,7 @@ fun ResortBrowser(
         sortLocation = sortLocation,
         isSidebar = isSidebar,
         topResort = topResort,
+        userCountry = userCountry,
     )
     val requestMapLocation = rememberLocationRequest(locationProvider)
     @Composable
@@ -523,7 +533,18 @@ fun ResortListScreen(
     isSidebar: Boolean = false,
     /** The resort the banner over the list puts forward, `null` for no banner. */
     topResort: TopResort? = null,
+    /** The country whose section comes first, `null` for none. */
+    userCountry: String? = null,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
+    // Favourites, then one section per country, the user's first; one block during a search or sorted by distance (iOS #174).
+    val sections = remember(resorts, favorites, favoritesOnTop, sortOrder, searchText.isBlank(), userCountry, locale) {
+        when {
+            resorts.isEmpty() -> emptyList()
+            !ResortListSection.groupsByCountry(sortOrder, searchText) -> listOf(ResortListSection(ResortListSection.Kind.All, resorts))
+            else -> ResortListSection.byCountry(resorts, favorites.map { it.resortID }, favoritesOnTop, userCountry, locale)
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -564,7 +585,7 @@ fun ResortListScreen(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                 )
             }
-            ResortRows(resorts, favorites, favoritesOnTop, onSelect, onToggleFavorite, sortOrder, sortLocation, snowTotals, snowDepthReport, selectedResortID, topResort)
+            ResortRows(sections, favorites, onSelect, onToggleFavorite, sortOrder, sortLocation, snowTotals, snowDepthReport, selectedResortID, topResort)
         }
     }
 }
@@ -671,9 +692,8 @@ internal fun snowSentence(kind: SnowTotals.Kind, amount: String) = when (kind) {
 
 @Composable
 private fun ResortRows(
-    resorts: List<Resort>,
+    sections: List<ResortListSection>,
     favorites: List<FavoriteResort>,
-    favoritesOnTop: Boolean,
     onSelect: (Resort) -> Unit,
     onToggleFavorite: (Resort) -> Unit,
     sortOrder: ResortSortOrder,
@@ -688,11 +708,8 @@ private fun ResortRows(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     LaunchedEffect(sortOrder, sortLocation) { listState.scrollToItem(0) }
-    // Favourites on top sit in a rounded group of their own, set apart from the other resorts.
-    val favoriteIDs = favorites.map { it.resortID }.toSet()
-    val groupedCount = if (favoritesOnTop) resorts.takeWhile { it.id in favoriteIDs }.size else 0
     val groupColor = MaterialTheme.colorScheme.surfaceContainer
-    val powderAlertResortIDs = rememberPowderAlertResortIDs(favorites, resorts)
+    val powderAlertResortIDs = rememberPowderAlertResortIDs(favorites, sections.flatMap { it.resorts })
     LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 4.dp)) {
         if (topResort != null) {
             item(key = "top-resort") {
@@ -703,7 +720,14 @@ private fun ResortRows(
                 )
             }
         }
-        itemsIndexed(resorts, key = { _, resort -> resort.id }) { index, resort ->
+        for (section in sections) {
+            val kind = section.kind
+            if (kind != ResortListSection.Kind.All) {
+                item(key = "section-$kind", contentType = "section") { SectionTitle(section, locale) }
+            }
+            // Favourites on top sit in a rounded group of their own, set apart from the other resorts.
+            val groupedCount = if (kind == ResortListSection.Kind.Favorites) section.resorts.size else 0
+            itemsIndexed(section.resorts, key = { _, resort -> resort.id }) { index, resort ->
             val favorite = favorites.firstOrNull { it.resortID == resort.id }
             val isGrouped = index < groupedCount
             val groupShape = when {
@@ -824,6 +848,31 @@ private fun ResortRows(
                     }
                 }
             }
+            }
+        }
+    }
+}
+
+/** "Favourites", or the country's name in the user's language with its number of resorts ("France 145"). */
+@Composable
+private fun SectionTitle(section: ResortListSection, locale: Locale) {
+    val kind = section.kind
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+    ) {
+        val title = when (kind) {
+            is ResortListSection.Kind.Country -> Locale.Builder().setRegion(kind.code).build().getDisplayCountry(locale).ifEmpty { kind.code }
+            else -> stringResource(R.string.favourites)
+        }
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        if (kind is ResortListSection.Kind.Country) {
+            Text(
+                NumberFormat.getInstance(locale).format(section.resorts.size),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
         }
     }
 }
