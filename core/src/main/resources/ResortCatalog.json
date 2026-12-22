@@ -1974,7 +1974,7 @@
       "summitAltitude": 2700,
       "avalancheMassif": 11,
       "websiteURL": "https://www.aussois.com",
-      "webcamsPageURL": "https://app.webcam-hd.com/aussois",
+      "webcamsPageURL": "https://www.aussois.com/webcam/",
       "alternateNames": ["Haute Maurienne Vanoise", "Monolithe"],
       "parking": { "latitude": 45.23407, "longitude": 6.74387 },
       "season": { "opening": "2026-12-12", "closing": "2027-04-09", "sourceURL": "https://www.aussois.com/domaine-skiable/domaine-skiable-daussois-aussois/" },
@@ -1983,45 +1983,38 @@
           "id": "aussois.sommet-armoise",
           "resortID": "aussois",
           "name": "Sommet de l'Armoise",
-          "provider": "webcamHD",
-          "sourcePageURL": "https://app.webcam-hd.com/aussois/sommet-armoise",
-          "snapshotURL": "https://app.webcam-hd.com/api/webcam-image/panorama/aussois_armoise/mega_aussois_armoise.jpg?config=246",
-          "thumbnailURL": "https://app.webcam-hd.com/api/webcam-image/panorama/aussois_armoise/small_aussois_armoise.jpg?config=246",
-          "attribution": { "providerName": "Webcam HD", "providerURL": "https://app.webcam-hd.com/aussois", "owner": "Aussois" },
+          "provider": "skaping",
+          "sourcePageURL": "https://www.skaping.com/aussois/sommet-armoise",
+          "providerIdentifier": "aussois/sommet-de-l-armoise",
+          "attribution": { "providerName": "Skaping", "providerURL": "https://www.skaping.com/aussois/sommet-armoise", "owner": "Aussois" },
           "capabilities": ["staticSnapshot", "periodicallyUpdatedSnapshot", "panorama"]
         },
         {
           "id": "aussois.grand-jeu",
           "resortID": "aussois",
           "name": "Grand Jeu",
-          "provider": "webcamHD",
-          "sourcePageURL": "https://app.webcam-hd.com/aussois/grand-jeu",
-          "snapshotURL": "https://app.webcam-hd.com/api/webcam-image/panorama/aussois_grand-jeu/mega_aussois_grand-jeu.jpg?config=244",
-          "thumbnailURL": "https://app.webcam-hd.com/api/webcam-image/panorama/aussois_grand-jeu/small_aussois_grand-jeu.jpg?config=244",
-          "attribution": { "providerName": "Webcam HD", "providerURL": "https://app.webcam-hd.com/aussois", "owner": "Aussois" },
-          "capabilities": ["staticSnapshot", "periodicallyUpdatedSnapshot", "panorama"]
+          "provider": "skaping",
+          "sourcePageURL": "https://www.skaping.com/aussois/sommet-grand-jeu",
+          "attribution": { "providerName": "Skaping", "providerURL": "https://www.skaping.com/aussois/sommet-grand-jeu", "owner": "Aussois" },
+          "capabilities": ["staticSnapshot", "periodicallyUpdatedSnapshot"]
         },
         {
           "id": "aussois.village",
           "resortID": "aussois",
           "name": "Village",
-          "provider": "webcamHD",
-          "sourcePageURL": "https://app.webcam-hd.com/aussois/village-aussois",
-          "snapshotURL": "https://app.webcam-hd.com/api/webcam-image/panorama/aussois_village/mega_aussois_village.jpg?config=245",
-          "thumbnailURL": "https://app.webcam-hd.com/api/webcam-image/panorama/aussois_village/small_aussois_village.jpg?config=245",
-          "attribution": { "providerName": "Webcam HD", "providerURL": "https://app.webcam-hd.com/aussois", "owner": "Aussois" },
-          "capabilities": ["staticSnapshot", "periodicallyUpdatedSnapshot", "panorama"]
+          "provider": "skaping",
+          "sourcePageURL": "https://www.skaping.com/aussois/le-village",
+          "attribution": { "providerName": "Skaping", "providerURL": "https://www.skaping.com/aussois/le-village", "owner": "Aussois" },
+          "capabilities": ["staticSnapshot", "periodicallyUpdatedSnapshot"]
         },
         {
           "id": "aussois.monolithe",
           "resortID": "aussois",
           "name": "Domaine nordique du Monolithe",
-          "provider": "webcamHD",
-          "sourcePageURL": "https://app.webcam-hd.com/aussois/domaine-nordique-monolithe",
-          "snapshotURL": "https://app.webcam-hd.com/api/webcam-image/panorama/aussois_domaine-nordique-monolithe/mega_aussois_domaine-nordique-monolithe.jpg?config=8565",
-          "thumbnailURL": "https://app.webcam-hd.com/api/webcam-image/panorama/aussois_domaine-nordique-monolithe/small_aussois_domaine-nordique-monolithe.jpg?config=8565",
-          "attribution": { "providerName": "Webcam HD", "providerURL": "https://app.webcam-hd.com/aussois", "owner": "Aussois" },
-          "capabilities": ["staticSnapshot", "periodicallyUpdatedSnapshot", "panorama"]
+          "provider": "skaping",
+          "sourcePageURL": "https://www.skaping.com/aussois/domaine-nordique-du-monolithe",
+          "attribution": { "providerName": "Skaping", "providerURL": "https://www.skaping.com/aussois/domaine-nordique-du-monolithe", "owner": "Aussois" },
+          "capabilities": ["staticSnapshot", "periodicallyUpdatedSnapshot"]
         }
       ]
     },
