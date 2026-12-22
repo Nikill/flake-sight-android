@@ -380,6 +380,8 @@
     <string name="past_depth_little">Little or no snow %1$s yesterday.</string>
     <string name="past_depth_model_note">Model estimate from Open-Meteo, a mean of each day\'s hours: not a measurement on the pistes.</string>
     <string name="map_layer">Map Layer</string>
+    <string name="map_show_relief">Show the relief in 3D</string>
+    <string name="map_show_flat">Show the flat map</string>
     <string name="layer_none">None</string>
     <string name="layer_snow_depth">Snow Depth</string>
     <string name="layer_weather_now">Weather Now</string>

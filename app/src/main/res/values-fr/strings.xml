@@ -286,6 +286,8 @@
     <string name="past_depth_little">Peu ou pas de neige %1$s hier.</string>
     <string name="past_depth_model_note">Estimation du modèle Open-Meteo, moyenne des heures de chaque jour : pas une mesure sur les pistes.</string>
     <string name="map_layer">Calque</string>
+    <string name="map_show_relief">Afficher le relief en 3D</string>
+    <string name="map_show_flat">Afficher la carte à plat</string>
     <string name="layer_none">Rien</string>
     <string name="layer_snow_depth">Hauteur de neige</string>
     <string name="layer_weather_now">Météo actuelle</string>

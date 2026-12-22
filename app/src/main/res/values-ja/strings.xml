@@ -270,6 +270,8 @@
     <string name="past_depth_little">昨日の%1$sは雪がほとんどないか、まったくありません。</string>
     <string name="past_depth_model_note">Open-Meteoのモデルによる推定値で、各日の時間ごとの値の平均です。ゲレンデでの実測値ではありません。</string>
     <string name="map_layer">地図レイヤー</string>
+    <string name="map_show_relief">地形を3Dで表示</string>
+    <string name="map_show_flat">平面の地図を表示</string>
     <string name="layer_none">なし</string>
     <string name="layer_snow_depth">積雪深</string>
     <string name="layer_weather_now">現在の天気</string>
