@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import com.tanukee.flakesight.core.FavoriteResort
+import com.tanukee.flakesight.core.PrecipitationRadar
 import com.tanukee.flakesight.core.Resort
 import com.tanukee.flakesight.core.SnowDepthReading
 import com.tanukee.flakesight.core.SnapshotFreshness
@@ -456,6 +457,10 @@ private fun ResortHeader(
         }
         Spacer(Modifier.height(4.dp))
         ForecastStrip(resort, showModelSnowDepth = snowDepth == null, onOpenAdvanced = onOpenForecast)
+        // A link to a web radar framed on the resort, opened in the app: no radar image is shown here (iOS #163).
+        TextButton(onClick = { uriHandler.openUri(PrecipitationRadar.webURL(resort)) }, contentPadding = PaddingValues(0.dp)) {
+            Text(stringResource(R.string.precipitation_radar))
+        }
         // Links only: these bulletins may not be reproduced (decision D31, iOS #152).
         resort.localForecasts?.forEach { forecast ->
             TextButton(onClick = { uriHandler.openUri(forecast.url) }, contentPadding = PaddingValues(0.dp)) {

@@ -389,8 +389,9 @@ class ForecastService(
         }
 
         /**
-         * One location per resort at its [Resort.snowRankingLevel], daily
-         * snowfall from [SNOW_RANKING_PAST_DAYS] days ago to the end of the forecast.
+         * One location per resort at its [Resort.snowRankingLevel], daily weather
+         * code and snowfall from [SNOW_RANKING_PAST_DAYS] days ago to the end of the
+         * forecast, and the current weather code with whether it is day there.
          */
         fun snowTotalsRequestURL(resorts: List<Resort>, baseURL: String): String {
             require(resorts.isNotEmpty()) { "No resort to ask for" }
@@ -399,7 +400,7 @@ class ForecastService(
                 "latitude" to resorts.joinToString(",") { it.latitude.toString() },
                 "longitude" to resorts.joinToString(",") { it.longitude.toString() },
                 altitudes.takeIf { it.size == resorts.size }?.let { "elevation" to it.joinToString(",") },
-                "daily" to "snowfall_sum",
+                "daily" to "weather_code,snowfall_sum",
                 // The sky now for the map's Weather Now layer, at no extra request.
                 "current" to "weather_code,is_day",
                 "past_days" to SNOW_RANKING_PAST_DAYS.toString(),
@@ -426,8 +427,25 @@ class ForecastService(
                     recent = snowfall.take(SNOW_RANKING_PAST_DAYS).sum(),
                     forecast = snowfall.drop(SNOW_RANKING_PAST_DAYS).sum(),
                     current = CurrentWeather.of(location.current?.weatherCode, location.current?.isDay),
+                    days = snowTotalsDays(daily),
                 )
             }.toMap()
+        }
+
+        /**
+         * The days of a snow-totals answer, for the list's top resort banner:
+         * empty when a date can't be read, and without a sky when the answer had
+         * no daily weather code, so the totals never depend on them.
+         */
+        private fun snowTotalsDays(daily: SnowDaily): List<SnowTotals.Day> {
+            val dates = daily.time.map { runCatching { LocalDate.parse(it) }.getOrNull() ?: return emptyList() }
+            return dates.mapIndexed { index, date ->
+                SnowTotals.Day(
+                    date = date,
+                    snowfall = daily.snowfallSum[index] ?: 0.0,
+                    condition = daily.weatherCode?.getOrNull(index)?.let(WeatherCondition::fromWmoCode),
+                )
+            }
         }
 
         /**
@@ -516,7 +534,12 @@ class ForecastService(
     )
 
     @Serializable
-    private class SnowDaily(val time: List<String>, @SerialName("snowfall_sum") val snowfallSum: List<Double?>)
+    private class SnowDaily(
+        val time: List<String>,
+        @SerialName("snowfall_sum") val snowfallSum: List<Double?>,
+        /** Optional so an answer without it still gives the totals. */
+        @SerialName("weather_code") val weatherCode: List<Int?>? = null,
+    )
 
     @Serializable
     private class PastLocation(val daily: SnowDaily, val hourly: PastHourly? = null)

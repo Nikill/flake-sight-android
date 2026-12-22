@@ -95,6 +95,14 @@ object CatalogRules {
                 "Utah", "Vermont", "Virginie-Occidentale", "Washington", "Wisconsin", "Wyoming", "Caroline du Nord",
             ),
         ),
+        "JP" to ForeignCountry(
+            ranges = listOf(Triple("Hokkaidō", 41.3..45.6, 139.3..145.9), Triple("Honshū", 34.5..41.6, 132.0..142.1)),
+            timeZones = setOf("Asia/Tokyo"),
+            regions = setOf(
+                "Hokkaidō", "Aomori", "Iwate", "Akita", "Yamagata", "Miyagi", "Fukushima", "Niigata", "Gunma", "Tochigi",
+                "Nagano", "Gifu", "Yamanashi", "Toyama", "Ishikawa", "Fukui", "Hyōgo", "Tottori", "Hiroshima",
+            ),
+        ),
     )
 
     /** Every country the catalogue may hold. */
@@ -171,8 +179,9 @@ object CatalogRules {
         }
 
         // Altitudes feed the forecast request.
-        resort.villageAltitude?.let { check(it in 300..4900) { "village altitude $it" } }
-        resort.summitAltitude?.let { check(it in 300..4900) { "summit altitude $it" } }
+        // Hokkaidō's bases start near the sea (Kamui Ski Links at 150 m), hence the low bound.
+        resort.villageAltitude?.let { check(it in 100..4900) { "village altitude $it" } }
+        resort.summitAltitude?.let { check(it in 100..4900) { "summit altitude $it" } }
         val village = resort.villageAltitude
         val summit = resort.summitAltitude
         if (village != null && summit != null) check(summit > village) { "summit below village" }
