@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +52,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import com.tanukee.flakesight.core.ResortRepository
 import com.tanukee.flakesight.core.SnowDepthReport
+import com.tanukee.flakesight.core.TopResort
 import java.net.URLEncoder
 
 /** Where support requests go, as on iOS (`AppLinks.supportEmail`). */
@@ -115,6 +120,7 @@ fun AboutScreen(repository: ResortRepository, favoriteResortIDs: List<String>, o
                 modifier = Modifier.clickable { isShowingPowderAlerts = true },
                 leadingContent = { Icon(painterResource(R.drawable.ic_snowflake), null) },
             ) { Text(stringResource(R.string.powder_alerts)) }
+            TopResortRadiusRow()
             SectionTitle(stringResource(R.string.app_icon))
             for (choice in AppIconChoice.entries) {
                 val isSelected = choice == appIcon
@@ -151,6 +157,45 @@ fun AboutScreen(repository: ResortRepository, favoriteResortIDs: List<String>, o
         }
     }
 }
+
+/**
+ * "Top Resort Within": how far the list's top resort may be (iOS #176), a menu
+ * of the distances offered, kept under the iOS key in the settings.
+ */
+@Composable
+private fun TopResortRadiusRow() {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val preferences = remember { settingsPreferences(context) }
+    var radius by remember { mutableIntStateOf(topResortRadius(context)) }
+    var isExpanded by remember { mutableStateOf(false) }
+    Box {
+        ListItem(
+            modifier = Modifier.clickable { isExpanded = true },
+            leadingContent = { Text("☀️") },
+            trailingContent = { Text(roadDistance(radius * 1000.0, locale)) },
+            supportingContent = { Text(stringResource(R.string.top_resort_radius_footer)) },
+        ) { Text(stringResource(R.string.top_resort_within)) }
+        DropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }, modifier = Modifier.align(Alignment.TopEnd)) {
+            for (option in TopResort.radiusOptions) {
+                DropdownMenuItem(
+                    text = { Text(roadDistance(option * 1000.0, locale)) },
+                    trailingIcon = { if (option == radius) Icon(painterResource(R.drawable.ic_check), null) },
+                    onClick = {
+                        radius = option
+                        preferences.edit().putInt(TopResort.RADIUS_KEY, option).apply()
+                        isExpanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** The radius chosen in About, in kilometres, or the default one. */
+internal fun topResortRadius(context: Context): Int =
+    settingsPreferences(context).getInt(TopResort.RADIUS_KEY, TopResort.DEFAULT_RADIUS)
+        .takeIf { it in TopResort.radiusOptions } ?: TopResort.DEFAULT_RADIUS
 
 /** "Webcam HD, Skaping, Viewsurf, Roundshot and resort websites", from the catalogue. */
 @Composable

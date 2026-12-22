@@ -41,14 +41,29 @@ data class TopResort(
         /** From this hour at the resort, the banner speaks of tomorrow. */
         const val TOMORROW_FROM_HOUR = 15
 
+        /** The preferences key of the farthest distance, in kilometres, a resort may be from the user to be put forward, chosen in About. The iOS key. */
+        const val RADIUS_KEY = "topResortRadius"
+
+        /** The distances offered, in kilometres. */
+        val radiusOptions: List<Int> = listOf(100, 150, 250, 400, 600)
+
+        const val DEFAULT_RADIUS = 250
+
         /**
-         * The nearest of [resorts] to [location] with at least [MINIMUM_FRESH_SNOW]
+         * The nearest of [resorts] to [location], at most [radius] kilometres away, with at least [MINIMUM_FRESH_SNOW]
          * over the [FRESH_SNOW_DAYS] days before the day spoken of and a clear or
          * partly cloudy sky that day, or `null` when none qualifies (or the totals
          * have no days).
          */
-        fun pick(resorts: List<Resort>, totals: SnowTotals, location: Coordinate, now: Instant = Instant.now()): TopResort? =
+        fun pick(
+            resorts: List<Resort>,
+            totals: SnowTotals,
+            location: Coordinate,
+            radius: Int = DEFAULT_RADIUS,
+            now: Instant = Instant.now(),
+        ): TopResort? =
             resorts
+                .filter { it.distanceFrom(location) <= radius * 1000.0 }
                 .mapNotNull { candidate(it, totals.entries[it.id]?.days.orEmpty(), location, now) }
                 .minByOrNull { it.distance }
 

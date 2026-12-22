@@ -6,12 +6,12 @@ The iOS app ([Nikill/ski-patrol](https://github.com/Nikill/ski-patrol)) is the r
 
 | Field | Value |
 |---|---|
-| iOS commit last synced | `5b1d499` (dev, "Merge pull request #171 from Nikill/feature/open-counter"), version 1.7 |
-| Synced on | 2026-12-19 |
+| iOS commit last synced | `5740cd0` (dev, "Merge pull request #187 from Nikill/feature/widget-captures"), version 1.7 |
+| Synced on | 2026-12-22 |
 
 Each sync reads the iOS commits after this one, ports what applies to Android, then updates this table in the same pull request.
 
-This sync ported the `CHANGELOG.md` entries of 1.7 so far on `dev`, ahead of `main`: the precipitation radar link (#163), the Japanese localisation (#165), the 34 Japanese resorts (#166), the Top resort banner (#160) and the anonymous open count (#171). The next sync reads `dev` again.
+This sync ported the `CHANGELOG.md` entries of 1.7 added on `dev` since `5b1d499`: the top resort radius (#176), the list grouped by country (#174), the bulletins' snow depth over 30 days or the season (#122), the Aussois webcams on Skaping (#183) and the closest-typo search (#181). Apple-only and not ported: the iCloud sync (#121), the 3D relief of Apple Maps (#145; Google Maps has no relief of the same kind), the iPhone sheet fix (#146), the demo mode and App Store captures (debug and marketing tooling). The next sync reads `dev` again.
 
 Left for a decision of the developer, not ported yet: resorts in the system search (Spotlight, #114; Android has no system-wide app search of the same kind, App Search or launcher shortcuts would be the nearest), driving times by car from Apple Maps (#137; Google's Routes API needs a key and a paid account), and the map-first home with the list in a sheet on phones (#97, a large change of the phone layout). Apple-only or parked: the CarPlay card width, the Watch complication's night schedule, the smooth sheet drag fix.
 
@@ -28,7 +28,7 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 | SkiPatrolKit area | Android | Notes |
 |---|---|---|
 | Catalogue models (`Resort`, `Webcam`, `Parking`, `ResortSeason`, provider and capability types) | Ported | `core/.../Resort.kt`, `Webcam.kt` |
-| `ResortSearch`, `SearchText`, `Iterable<Resort>.matching` | Ported | `core/.../ResortSearch.kt`; `ResortSearchTests` ported (the "chamrouse" test expects Chamrousse first: Champoussin also matches with two typos) |
+| `ResortSearch`, `SearchText`, `Iterable<Resort>.matching` | Ported | `core/.../ResortSearch.kt`; `ResortSearchTests` ported (typos tried one, then two, so "chamrouse" finds Chamrousse alone) |
 | `InAppBrowser` | Ported | `core/.../InAppBrowser.kt` decides which links open in the app; the app opens them in a Custom Tab (`InAppBrowserView.kt`, androidx.browser). `InAppBrowserTests` ported |
 | `ResortPhoto`, `LocalForecast`, foreign countries | Ported | in `Resort.kt` and `CatalogRules.kt`: the photo with its licence check, the local forecast links, `onHomeContinent` for the map's framing; the photo hero and its credit menu in `ResortPhotoView.kt` |
 | `WidgetReloadSchedule` | Ported | `core/.../WidgetReloadSchedule.kt`: hourly, nothing between 21:00 and 06:00 resort time, 15 minutes after a failure. `WidgetReloadScheduleTests` ported |
@@ -43,8 +43,10 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 | `CatalogUpdate`, `CatalogUpdateLoader`, `ResortRepository.applying`, `available()` | Ported | `core/.../CatalogUpdate.kt`: `CatalogUpdateStore` keeps the last update in the app's files; refreshed with the withdrawal list each time the app comes to the foreground, the widget redrawn when either changed. `available(update, disabled)` applies the update then the withdrawals. Versions compared with `BUNDLED_CATALOG_VERSION` (see Rules) |
 | `CatalogRules` | Ported | `core/.../CatalogRules.kt`; Japan as a foreign country (D36) and altitudes from 100 m; `HomeContinent` frames East Asia for a Japanese, Korean, Chinese, Taiwanese or Hong Kong region |
 | `PrecipitationRadar` | Ported | `core/.../PrecipitationRadar.kt`; the "Precipitation Radar" link under the weather card opens Windy in a Custom Tab. `PrecipitationRadarTests` ported |
-| `TopResort`, `SnowTotals.Day` | Ported | `core/.../TopResort.kt`, days as `LocalDate`s; the banner over the list in `TopResortBanner.kt`, its sentences the app's strings. `TopResortTests` ported, `wording` checks the centimetres the app formats |
+| `TopResort`, `SnowTotals.Day` | Ported | `core/.../TopResort.kt`, days as `LocalDate`s; the banner over the list in `TopResortBanner.kt`, its sentences the app's strings. `TopResortTests` ported, `wording` checks the centimetres the app formats; the radius (`RADIUS_KEY`, iOS #176) chosen in About |
 | `OpenCounter` (decision D37) | Ported | `core/.../OpenCounter.kt` with `p=android`; the last count in its own app preferences behind `OpenCounter.Storage`, the version from the package; passed to the app's `DisabledContentStore`. `OpenCounterTests` ported, the loader tests on `DisabledContentStore` |
+| `ResortListSection` | Ported | `core/.../ResortListSections.kt`; the sections, their titles ("France 145", "Favourites") and the favourites' rounded group in `MainActivity.kt`. `ResortListSectionsTests` ported |
+| `SnowDepthHistory`, `SnowDepthTrend`, `SnowDepthHistoryService` | Ported | `core/.../SnowDepthHistory.kt`, days as `LocalDate`s; the chart and its sentences in `PastSnowCard.kt`, sharing the drawing with the model's curve. `SnowDepthTrendTests` ported, the wording tests check the values the sentences read; the `ForecastLoader` tests are the card's loading |
 | `CatalogUpdateTests` | Ported | `decodesTheFileAndStoresIt` becomes a file round trip, plus `failedRefreshKeepsTheStoredUpdate`; `travelsToTheWatch` with Wear OS |
 | `Resort.distance`, `nearest` | Ported | `distanceFrom`, `Iterable<Resort>.nearest` |
 | `DistanceSortingTests` | Ported | read `sortedResorts` instead of `resortsByFavorites` until CarPlay and the Watch are ported |

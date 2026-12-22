@@ -332,4 +332,10 @@
     <string name="sunny_tomorrow">Soleil demain</string>
     <string name="sunny_spells_today">Éclaircies aujourd\'hui</string>
     <string name="sunny_spells_tomorrow">Éclaircies demain</string>
+    <string name="top_resort_within">Top station à moins de</string>
+    <string name="top_resort_radius_footer">Le bandeau en haut de la liste propose la station la plus proche avec de la neige fraîche et du soleil, jusqu\'à cette distance à vol d’oiseau.</string>
+    <string name="snow_depth_trend_source">Hors-piste, bulletins d\'avalanche Météo-France, dernier du %1$s</string>
+    <string name="snow_depth_trend_summary">%1$s le %2$s · maximum %3$s le %4$s</string>
+    <string name="snow_depth_trend_highest">%1$s le %2$s, le maximum</string>
+    <string name="snow_depth_trend_spoken">Hauteur de neige, %1$s : %2$s.</string>
 </resources>
