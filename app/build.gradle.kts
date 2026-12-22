@@ -25,7 +25,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.7"
 
         // `MAPS_API_KEY=...` in local.properties. Without it the build still works and the map has no tiles.
         manifestPlaceholders["MAPS_API_KEY"] = secret("MAPS_API_KEY") ?: ""
