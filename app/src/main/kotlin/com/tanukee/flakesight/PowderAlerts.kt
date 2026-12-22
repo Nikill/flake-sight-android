@@ -8,6 +8,27 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.SharedPreferences
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tanukee.flakesight.core.FavoriteResort
+import com.tanukee.flakesight.core.Resort
 import android.net.Uri
 import android.os.Build
 import androidx.work.Constraints
@@ -174,3 +195,47 @@ class PowderAlertWorker(context: Context, parameters: WorkerParameters) : Corout
         }
     }
 }
+
+/**
+ * The favourites whose powder alert announced a spell not over yet, for the
+ * badge in the resort list. Read from the spells already announced, so nothing
+ * new is fetched; follows the preferences as each check rewrites them.
+ */
+@Composable
+internal fun rememberPowderAlertResortIDs(favorites: List<FavoriteResort>, resorts: List<Resort>): Set<String> {
+    val context = LocalContext.current
+    val preferences = remember { settingsPreferences(context) }
+    var version by remember { mutableIntStateOf(0) }
+    DisposableEffect(preferences) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> version++ }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return remember(version, favorites, resorts) {
+        val zones = resorts.associate { it.id to it.timeZone }
+        PowderAlertLog.decoded(preferences.getString(PowderAlertLog.PREFERENCES_KEY, null)).activeResortIDs(
+            Instant.now(),
+            powderAlertSettings(context),
+            favorites.map { it.resortID },
+        ) { id -> zones[id] ?: ZoneId.of("Europe/Paris") }
+    }
+}
+
+/** "Powder" and a snowflake, white on a blue capsule, read "Powder alert" by TalkBack. Port of `PowderAlertBadge`. */
+@Composable
+internal fun PowderAlertBadge() {
+    val spoken = stringResource(R.string.powder_alert)
+    Text(
+        "❄ " + stringResource(R.string.powder_badge),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = androidx.compose.ui.graphics.Color.White,
+        maxLines = 1,
+        modifier = Modifier
+            .background(PowderBlue, RoundedCornerShape(50))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clearAndSetSemantics { contentDescription = spoken },
+    )
+}
+
+private val PowderBlue = androidx.compose.ui.graphics.Color(0xFF0A84FF)
