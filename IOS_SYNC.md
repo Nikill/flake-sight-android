@@ -28,7 +28,7 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 | SkiPatrolKit area | Android | Notes |
 |---|---|---|
 | Catalogue models (`Resort`, `Webcam`, `Parking`, `ResortSeason`, provider and capability types) | Ported | `core/.../Resort.kt`, `Webcam.kt` |
-| `ResortSearch`, `SearchText`, `Iterable<Resort>.matching` | Ported | `core/.../ResortSearch.kt`; `ResortSearchTests` ported (the "chamrouse" test expects Chamrousse first: Champoussin also matches with two typos) |
+| `ResortSearch`, `SearchText`, `Iterable<Resort>.matching` | Ported | `core/.../ResortSearch.kt`; `ResortSearchTests` ported (typos tried one, then two, so "chamrouse" finds Chamrousse alone) |
 | `InAppBrowser` | Ported | `core/.../InAppBrowser.kt` decides which links open in the app; the app opens them in a Custom Tab (`InAppBrowserView.kt`, androidx.browser). `InAppBrowserTests` ported |
 | `ResortPhoto`, `LocalForecast`, foreign countries | Ported | in `Resort.kt` and `CatalogRules.kt`: the photo with its licence check, the local forecast links, `onHomeContinent` for the map's framing; the photo hero and its credit menu in `ResortPhotoView.kt` |
 | `WidgetReloadSchedule` | Ported | `core/.../WidgetReloadSchedule.kt`: hourly, nothing between 21:00 and 06:00 resort time, 15 minutes after a failure. `WidgetReloadScheduleTests` ported |

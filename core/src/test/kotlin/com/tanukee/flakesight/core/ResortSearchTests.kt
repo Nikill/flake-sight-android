@@ -59,9 +59,16 @@ class ResortSearchTests {
         assertTrue(search("jsere").toSet().containsAll(isere))
         assertEquals(listOf("courchevel"), search("courchvel"))
         assertEquals(listOf("valmorel"), search("valmorell"))
-        // iOS expects Chamrousse alone; since the Swiss catalogue (#138), Champoussin
-        // (Champéry) is two edits away too and follows it.
-        assertEquals("chamrousse", search("chamrouse").first())
+        assertEquals(listOf("chamrousse"), search("chamrouse"))
+    }
+
+    /** Two typos are tried only when one finds nothing: "chamrouse" is also two letters away from Champoussin, a village of Champéry. */
+    @Test
+    fun theClosestTypoWins() {
+        val champery = ResortRepository.bundled().resorts.first { it.id == "champery" }
+        assertEquals(ResortSearch.Rank.TYPO, ResortSearch.rank(champery, SearchText("chamrouse"), typos = 2))
+        assertEquals(null, ResortSearch.rank(champery, SearchText("chamrouse"), typos = 1))
+        assertEquals(listOf("chamrousse"), search("chamrouxe"))
     }
 
     /** A query that matches as typed shows no near miss beside it. */

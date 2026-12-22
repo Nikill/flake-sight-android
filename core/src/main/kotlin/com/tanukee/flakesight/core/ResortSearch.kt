@@ -80,21 +80,26 @@ object ResortSearch {
         val all = resorts.toList()
         val query = SearchText(searchText)
         if (query.isEmpty) return all
-        fun ranked(allowingTypos: Boolean) = all.mapNotNull { resort ->
-            rank(resort, query, otherNames[resort.id].orEmpty(), allowingTypos = allowingTypos)?.let { resort to it }
+        fun ranked(typos: Int) = all.mapNotNull { resort ->
+            rank(resort, query, otherNames[resort.id].orEmpty(), typos = typos)?.let { resort to it }
         }
-        val found = ranked(allowingTypos = false).ifEmpty { ranked(allowingTypos = true) }
+        // As typed, then one typo, then two: the closest matches only.
+        var found = ranked(typos = 0)
+        for (typos in 1..typoTolerance(query)) {
+            if (found.isNotEmpty()) break
+            found = ranked(typos)
+        }
         // `sortedBy` is stable, so each rank keeps the list's order.
         return found.sortedBy { it.second }.map { it.first }
     }
 
-    /** How [resort] matches [query], `null` when it does not. */
+    /** How [resort] matches [query] with at most [typos] typos, `null` when it does not. */
     internal fun rank(
         resort: Resort,
         query: SearchText,
         otherNames: List<String> = emptyList(),
         includingWebcams: Boolean = true,
-        allowingTypos: Boolean,
+        typos: Int,
     ): Rank? {
         val name = SearchText(resort.name)
         val alternateNames = (resort.alternateNames.orEmpty() + otherNames).map(::SearchText)
@@ -103,11 +108,9 @@ object ResortSearch {
         val fields = listOf(name) + alternateNames + SearchText(resort.region) +
             (if (includingWebcams) resort.webcams.map { SearchText(it.name) } else emptyList())
         if (fields.any { matches(query, it) }) return Rank.ELSEWHERE
-        if (!allowingTypos) return null
-        val tolerance = typoTolerance(query)
-        if (tolerance == 0) return null
+        if (typos <= 0) return null
         val typed = query.compact.codePoints().toArray()
-        return if (fields.any { almostStarts(typed, it, tolerance) }) Rank.TYPO else null
+        return if (fields.any { almostStarts(typed, it, typos) }) Rank.TYPO else null
     }
 
     /** The query is part of the field once both are run together, or each of its words starts a word of the field. */
