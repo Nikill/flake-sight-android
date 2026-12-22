@@ -316,4 +316,6 @@
     <string name="sunny_tomorrow">明日は晴れ</string>
     <string name="sunny_spells_today">今日は晴れ間あり</string>
     <string name="sunny_spells_tomorrow">明日は晴れ間あり</string>
+    <string name="top_resort_within">おすすめスキー場の範囲</string>
+    <string name="top_resort_radius_footer">スキー場リスト上部のバナーは、この直線距離以内で新雪と晴れ間のある最寄りのスキー場を表示します。</string>
 </resources>

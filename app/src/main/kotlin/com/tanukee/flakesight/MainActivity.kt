@@ -298,9 +298,15 @@ fun ResortBrowser(
     // The nearest resort with fresh snow and sun, for the banner over the list (iOS #160): none during
     // a search, before the user is located or the snow totals are in, or when no resort qualifies.
     val userLocation = locationProvider.location
-    val topResort = remember(repository, snowTotals, userLocation, searchText.isEmpty()) {
+    // Up to the radius chosen in About (iOS #176), read again when About closes.
+    val topResortRadius = remember(isShowingAbout) { topResortRadius(context) }
+    val topResort = remember(repository, snowTotals, userLocation, searchText.isEmpty(), topResortRadius) {
         val totals = snowTotals
-        if (searchText.isEmpty() && userLocation != null && totals != null) TopResort.pick(repository.resorts, totals, userLocation) else null
+        if (searchText.isEmpty() && userLocation != null && totals != null) {
+            TopResort.pick(repository.resorts, totals, userLocation, topResortRadius)
+        } else {
+            null
+        }
     }
     // A change that could not be saved is said, not silently dropped (`FavoritesSaveFailure` on iOS).
     var saveFailure by remember { mutableStateOf<String?>(null) }

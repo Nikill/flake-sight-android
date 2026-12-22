@@ -426,4 +426,6 @@
     <string name="sunny_tomorrow">Sunny tomorrow</string>
     <string name="sunny_spells_today">Sunny spells today</string>
     <string name="sunny_spells_tomorrow">Sunny spells tomorrow</string>
+    <string name="top_resort_within">Top Resort Within</string>
+    <string name="top_resort_radius_footer">The banner over the resort list puts forward the nearest resort with fresh snow and sun, up to this distance as the crow flies.</string>
 </resources>
