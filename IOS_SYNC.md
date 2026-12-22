@@ -11,7 +11,11 @@ The iOS app ([Nikill/ski-patrol](https://github.com/Nikill/ski-patrol)) is the r
 
 Each sync reads the iOS commits after this one, ports what applies to Android, then updates this table in the same pull request.
 
-This sync ported the `CHANGELOG.md` entries of 1.7 added on `dev` since `5b1d499`: the top resort radius (#176), the list grouped by country (#174), the bulletins' snow depth over 30 days or the season (#122), the Aussois webcams on Skaping (#183) and the closest-typo search (#181). Apple-only and not ported: the iCloud sync (#121), the 3D relief of Apple Maps (#145; Google Maps has no relief of the same kind), the iPhone sheet fix (#146), the demo mode and App Store captures (debug and marketing tooling). The next sync reads `dev` again.
+This sync ported the `CHANGELOG.md` entries of 1.7 added on `dev` since `5b1d499`: the top resort radius (#176), the list grouped by country (#174), the bulletins' snow depth over 30 days or the season (#122), the Aussois webcams on Skaping (#183) and the closest-typo search (#181). Apple-only and not ported: the iPhone sheet fix (#146), the demo mode and App Store captures (debug and marketing tooling). The next sync reads `dev` again.
+
+Will not be ported, by the developer's decision: the iCloud sync (#121). Do not propose it again in a later sync.
+
+Being looked at with Google Maps: the 3D relief (#145). The map in use has no relief; Google's separate Maps 3D SDK does, and is billed beyond a monthly free cap.
 
 Left for a decision of the developer, not ported yet: resorts in the system search (Spotlight, #114; Android has no system-wide app search of the same kind, App Search or launcher shortcuts would be the nearest), driving times by car from Apple Maps (#137; Google's Routes API needs a key and a paid account), and the map-first home with the list in a sheet on phones (#97, a large change of the phone layout). Apple-only or parked: the CarPlay card width, the Watch complication's night schedule, the smooth sheet drag fix.
 
