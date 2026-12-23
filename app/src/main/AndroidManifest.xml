@@ -22,6 +22,11 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
+        <!-- The same key for the map's relief, a separate SDK: "Maps 3D SDK for Android" must be enabled on the
+             key's Google Cloud project and allowed by the key's API restrictions. -->
+        <meta-data
+            android:name="com.google.android.geo.maps3d.API_KEY"
+            android:value="${MAPS_API_KEY}" />
         <!-- singleTop: a widget tapped while the app is open reaches it through onNewIntent. -->
         <activity
             android:name=".MainActivity"

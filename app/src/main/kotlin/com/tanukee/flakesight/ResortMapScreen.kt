@@ -35,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,7 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.CameraMoveStartedReason
+import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
@@ -101,6 +103,11 @@ import kotlin.math.cos
  *
  * Once the user is located, the map opens framed on them and the nearest
  * resorts rather than on the whole catalogue.
+ *
+ * The 3D button of the top bar swaps the flat map for the relief
+ * ([ReliefMap]), on the same view and with the same pins. It is a second
+ * Google SDK, billed by opening beyond a monthly free cap, so the map always
+ * opens flat and the relief only when asked for.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -127,6 +134,8 @@ fun ResortMapScreen(
     var layer by remember { mutableStateOf(SnowMapLayer.fromRawValue(settings.getString("mapSnowKind", null)) ?: SnowMapLayer.FORECAST) }
     var selectedResortID by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedResort = resorts.firstOrNull { it.id == selectedResortID }
+    var showsRelief by rememberSaveable { mutableStateOf(false) }
+    val view = rememberFlatMapView(resorts)
     val snow = if (showsSnow) snowTotals else null
     val activeLayer = if (showsSnow) layer else null
     val chooseLayer: (SnowMapLayer?) -> Unit = { choice ->
@@ -149,7 +158,10 @@ fun ResortMapScreen(
                         }
                     }
                 },
-                actions = { LayerMenu(activeLayer, chooseLayer) },
+                actions = {
+                    ReliefButton(showsRelief) { showsRelief = !showsRelief }
+                    LayerMenu(activeLayer, chooseLayer)
+                },
             )
         },
     ) { padding ->
@@ -157,20 +169,44 @@ fun ResortMapScreen(
         var legendHeight by remember { mutableStateOf(0.dp) }
         var cardHeight by remember { mutableStateOf(0.dp) }
         val density = LocalDensity.current
+        val contentPadding = PaddingValues(
+            top = if (showsSnow) legendHeight else 0.dp,
+            bottom = if (selectedResort != null) cardHeight else 0.dp,
+        )
         Box(Modifier.padding(padding).fillMaxSize()) {
-            SnowMap(
-                resorts,
-                snow,
-                activeLayer,
-                snowDepthReport,
-                selectedResortID,
-                onSelect = { selectedResortID = it },
-                userLocation = userLocation,
-                contentPadding = PaddingValues(
-                    top = if (showsSnow) legendHeight else 0.dp,
-                    bottom = if (selectedResort != null) cardHeight else 0.dp,
-                ),
-            )
+            if (showsRelief) {
+                val isDark = isSystemInDarkTheme()
+                val locale = LocalConfiguration.current.locales[0]
+                ReliefMap(
+                    pins = resorts.map { resort ->
+                        val pin = pinContent(resort, activeLayer, snow, snowDepthReport, locale)
+                        ReliefPin(
+                            resort,
+                            color = pin?.band?.color(isDark),
+                            inkColor = pin?.band?.inkColor(isDark),
+                            figure = pin?.symbol ?: pin?.figure,
+                        )
+                    },
+                    selectedResort = selectedResort,
+                    onSelect = { selectedResortID = it },
+                    view = view,
+                    userLocation = userLocation,
+                    // Out of the panels' way rather than under them: Google's logo and credits must stay in sight.
+                    modifier = Modifier.padding(contentPadding),
+                )
+            } else {
+                SnowMap(
+                    resorts,
+                    snow,
+                    activeLayer,
+                    snowDepthReport,
+                    selectedResortID,
+                    onSelect = { selectedResortID = it },
+                    view = view,
+                    userLocation = userLocation,
+                    contentPadding = contentPadding,
+                )
+            }
             if (showsSnow) {
                 SnowLegend(
                     layer,
@@ -200,17 +236,23 @@ fun ResortMapScreen(
     }
 }
 
-@Composable
-private fun SnowMap(
-    resorts: List<Resort>,
-    snow: SnowTotals?,
-    layer: SnowMapLayer?,
-    snowDepthReport: SnowDepthReport?,
-    selectedResortID: String?,
-    onSelect: (String?) -> Unit,
-    userLocation: Coordinate?,
-    contentPadding: PaddingValues,
+/** Where the flat map looks, kept while the relief replaces it. */
+internal class FlatMapView(
+    /** The resorts of the user's continent. */
+    val bounds: LatLngBounds,
+    val camera: CameraPositionState,
+    isFramed: MutableState<Boolean>,
+    isPositionedByUser: MutableState<Boolean>,
 ) {
+    /** The map was fitted to its first framing. */
+    var isFramed by isFramed
+
+    /** The user moved the map, which stays where they left it. */
+    var isPositionedByUser by isPositionedByUser
+}
+
+@Composable
+private fun rememberFlatMapView(resorts: List<Resort>): FlatMapView {
     // Before the user is located, the resorts of their continent: framing them all would show an ocean (iOS #136).
     val regionCode = LocalConfiguration.current.locales[0].country.ifEmpty { null }
     val bounds = remember(resorts, regionCode) {
@@ -220,19 +262,44 @@ private fun SnowMap(
     }
     // Centred on the catalogue straight away, then fitted to it, or to the user and the
     // nearest resorts, once the map knows its size; the camera then stays where the user leaves it.
-    val cameraPositionState = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(bounds.center, 5f) }
-    var isFramed by rememberSaveable { mutableStateOf(false) }
+    val camera = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(bounds.center, 5f) }
+    val isFramed = rememberSaveable { mutableStateOf(false) }
+    val isPositionedByUser = rememberSaveable { mutableStateOf(false) }
+    return remember(bounds, camera) { FlatMapView(bounds, camera, isFramed, isPositionedByUser) }
+}
+
+/** Swaps the flat map and the relief, naming the one it leads to as on iOS. */
+@Composable
+private fun ReliefButton(showsRelief: Boolean, onClick: () -> Unit) {
+    val label = stringResource(if (showsRelief) R.string.map_show_flat else R.string.map_show_relief)
+    TextButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+        Text(if (showsRelief) "2D" else "3D", fontWeight = FontWeight.SemiBold, modifier = Modifier.clearAndSetSemantics { })
+    }
+}
+
+@Composable
+private fun SnowMap(
+    resorts: List<Resort>,
+    snow: SnowTotals?,
+    layer: SnowMapLayer?,
+    snowDepthReport: SnowDepthReport?,
+    selectedResortID: String?,
+    onSelect: (String?) -> Unit,
+    view: FlatMapView,
+    userLocation: Coordinate?,
+    contentPadding: PaddingValues,
+) {
+    val cameraPositionState = view.camera
     var isMapLoaded by remember { mutableStateOf(false) }
-    var isPositionedByUser by rememberSaveable { mutableStateOf(false) }
     val framingPadding = with(LocalDensity.current) { 48.dp.roundToPx() }
     LaunchedEffect(cameraPositionState.isMoving) {
         if (cameraPositionState.isMoving && cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE) {
-            isPositionedByUser = true
+            view.isPositionedByUser = true
         }
     }
     // Located after opening: move there unless the user already moved the map.
     LaunchedEffect(userLocation, isMapLoaded) {
-        if (userLocation != null && isMapLoaded && !isPositionedByUser) {
+        if (userLocation != null && isMapLoaded && !view.isPositionedByUser) {
             framing(resorts, userLocation)?.let { cameraPositionState.animate(CameraUpdateFactory.newLatLngBounds(it, framingPadding)) }
         }
     }
@@ -247,10 +314,10 @@ private fun SnowMap(
         contentPadding = contentPadding,
         onMapClick = { onSelect(null) },
         onMapLoaded = {
-            if (!isFramed) {
-                val start = userLocation?.let { framing(resorts, it) } ?: bounds
+            if (!view.isFramed) {
+                val start = userLocation?.let { framing(resorts, it) } ?: view.bounds
                 cameraPositionState.move(CameraUpdateFactory.newLatLngBounds(start, framingPadding))
-                isFramed = true
+                view.isFramed = true
             }
             isMapLoaded = true
         },
@@ -327,7 +394,14 @@ private fun SnowPin(pin: PinContent, isSelected: Boolean, isDark: Boolean) {
 }
 
 /** What a resort's pin shows on the active layer: a coloured figure, a grey dot, or the sky's pictogram. */
-private data class PinContent(val band: SnowBand?, val label: String?, val symbol: String?, val description: String?)
+private data class PinContent(
+    val band: SnowBand?,
+    val label: String?,
+    val symbol: String?,
+    val description: String?,
+    /** The label without its unit, for the relief's narrower pins. */
+    val figure: String? = null,
+)
 
 /** `null` when the layer has nothing for the resort, which keeps a plain pin. */
 @Composable
@@ -337,16 +411,19 @@ private fun pinContent(resort: Resort, layer: SnowMapLayer?, snow: SnowTotals?, 
         SnowMapLayer.FORECAST, SnowMapLayer.RECENT -> {
             val kind = layer.totalsKind ?: return null
             val band = snow?.band(kind, resort.id) ?: return null
-            val label = snow.centimetres(kind, resort.id)?.let { centimetres(it, locale) }
-            return PinContent(band, label, null, snowTotalSentence(snow, kind, resort.id))
+            val total = snow.centimetres(kind, resort.id)
+            val label = total?.let { centimetres(it, locale) }
+            val figure = total?.let { java.text.NumberFormat.getIntegerInstance(locale).format(it) }
+            return PinContent(band, label, null, snowTotalSentence(snow, kind, resort.id), figure)
         }
         SnowMapLayer.DEPTH -> {
             val reading = report?.reading(resort) ?: return null
             val band = reading.mapBand ?: return null
-            val label = reading.mapDepth?.let { depth ->
-                stringResource(R.string.depth_figure_cm, java.text.NumberFormat.getIntegerInstance(locale).format(depth.centimetres) + if (depth.isLowerBound) "+" else "")
+            val figure = reading.mapDepth?.let { depth ->
+                java.text.NumberFormat.getIntegerInstance(locale).format(depth.centimetres) + if (depth.isLowerBound) "+" else ""
             }
-            return PinContent(band, label, null, compactSnowDepth(reading, locale))
+            val label = figure?.let { stringResource(R.string.depth_figure_cm, it) }
+            return PinContent(band, label, null, compactSnowDepth(reading, locale), figure)
         }
         SnowMapLayer.WEATHER -> {
             val current = snow?.currentWeather(resort.id) ?: return null
