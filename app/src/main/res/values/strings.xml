@@ -438,4 +438,8 @@
     <string name="wind_warning_tomorrow">Gusts up to %1$s tomorrow, lifts high on the mountain may be disrupted</string>
     <string name="wind_in_unit">Wind in %1$s</string>
     <string name="wind_speed">Wind Speed</string>
+    <string name="amount_at_place">%1$s %2$s</string>
+    <string name="list_separator">", "</string>
+    <string name="snow_depth_rise">+%1$s</string>
+    <string name="snow_depth_fall">-%1$s</string>
 </resources>

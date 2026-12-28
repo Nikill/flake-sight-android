@@ -463,9 +463,10 @@ internal fun pastSnowSentence(amounts: List<Pair<ForecastLevel, Int?>>, days: In
     val locale = LocalConfiguration.current.locales[0]
     val parts = amounts.map { (level, cm) ->
         val place = placePhrase(level)
-        if (cm != null) "${centimetres(cm, locale)} $place" else stringResource(R.string.recent_snow_none_at, place)
+        // Japanese puts the place first: "山頂で52 cm" (iOS #192).
+        if (cm != null) stringResource(R.string.amount_at_place, centimetres(cm, locale), place) else stringResource(R.string.recent_snow_none_at, place)
     }
-    val list = parts.joinToString(", ")
+    val list = parts.joinToString(stringResource(R.string.list_separator))
     return if (days != null) stringResource(R.string.recent_snow, days, list) else stringResource(R.string.snow_since_november, list)
 }
 

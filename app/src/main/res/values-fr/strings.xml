@@ -344,4 +344,8 @@
     <string name="wind_warning_tomorrow">Rafales jusqu\'à %1$s demain, les remontées en altitude pourraient être perturbées</string>
     <string name="wind_in_unit">Vent en %1$s</string>
     <string name="wind_speed">Vitesse du vent</string>
+    <string name="amount_at_place">%1$s %2$s</string>
+    <string name="list_separator">", "</string>
+    <string name="snow_depth_rise">+%1$s</string>
+    <string name="snow_depth_fall">-%1$s</string>
 </resources>
