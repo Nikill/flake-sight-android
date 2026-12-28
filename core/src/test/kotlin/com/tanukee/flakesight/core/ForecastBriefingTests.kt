@@ -278,4 +278,44 @@ class ForecastBriefingTests {
     fun sunshineWithoutFreshSnowIsNotAGoodDay() {
         assertTrue(briefing(summit = { cloud = 0 }).goodDays.isEmpty())
     }
+
+    // Wind; `windWarningLabel` is the app's sentence, these check what it reads
+
+    @Test
+    fun strongGustsTodayWarnAboutTheLifts() {
+        val briefing = briefing(summit = { if (it == 14) gusts = 67.6 })
+        assertEquals(WindWarning(WindWarning.Day.TODAY, 67.6), briefing.windWarning)
+        assertEquals(68, WindSpeedUnit.KILOMETERS_PER_HOUR.value(briefing.windWarning!!.maxGusts))
+        assertEquals(19, WindSpeedUnit.METERS_PER_SECOND.value(briefing.windWarning.maxGusts))
+    }
+
+    @Test
+    fun gustsUnderTheThresholdSayNothing() {
+        assertEquals(null, briefing(summit = { gusts = 59.0 }).windWarning)
+        assertEquals(60.0, briefing(summit = { gusts = 60.0 }).windWarning?.maxGusts)
+    }
+
+    @Test
+    fun gustsAtNightOrInTheVillageOnlyDoNotCount() {
+        // Friday from 18:00 to Saturday 09:00: the lifts are closed.
+        assertEquals(null, briefing(summit = { if (it in 18 until 33) gusts = 90.0 }).windWarning)
+        assertEquals(null, briefing(village = { gusts = 90.0 }).windWarning)
+    }
+
+    @Test
+    fun gustsTomorrowAreAnnouncedOnceTodayIsCalm() {
+        // Blowing at 10:00 today and at 11:00 tomorrow.
+        val windy: Hour.(Int) -> Unit = {
+            if (it == 10) gusts = 70.0
+            if (it == 35) gusts = 80.0
+        }
+        assertEquals(WindWarning(WindWarning.Day.TODAY, 70.0), briefing(summit = windy).windWarning)
+        // At 11:00 the gust of 10:00 is over.
+        assertEquals(WindWarning(WindWarning.Day.TOMORROW, 80.0), briefing(now = now + Duration.ofHours(2), summit = windy).windWarning)
+    }
+
+    @Test
+    fun gustsInTwoDaysAreTooFarAhead() {
+        assertEquals(null, briefing(hours = 72, summit = { if (it >= 57) gusts = 90.0 }).windWarning)
+    }
 }
