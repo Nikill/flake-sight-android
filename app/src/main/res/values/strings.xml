@@ -219,7 +219,7 @@
     <!-- Read by TalkBack: %1$s is a time, %2$s and %3$s altitudes. -->
     <string name="rain_snow_limit_spoken">%1$s: rain-snow limit %2$s, freezing level %3$s.</string>
     <!-- Read by TalkBack: %1$d is a speed, %2$s where it comes from, "SW", %3$s an altitude. -->
-    <string name="wind_spoken">%1$d km/h %2$s at %3$s</string>
+    <string name="wind_spoken">%1$s %2$s at %3$s</string>
     <string name="rain_snow">Rain-snow</string>
     <string name="read_full_bulletin">Read the full bulletin on meteofrance.com</string>
     <string name="bulletin_licence">Snow depth: Météo-France avalanche bulletins, Licence Ouverte 2.0.</string>
@@ -434,4 +434,12 @@
     <string name="snow_depth_trend_summary">%1$s on %2$s · highest %3$s on %4$s</string>
     <string name="snow_depth_trend_highest">%1$s on %2$s, the highest</string>
     <string name="snow_depth_trend_spoken">Snow depth, %1$s: %2$s.</string>
+    <string name="wind_warning_today">Gusts up to %1$s today, lifts high on the mountain may be disrupted</string>
+    <string name="wind_warning_tomorrow">Gusts up to %1$s tomorrow, lifts high on the mountain may be disrupted</string>
+    <string name="wind_in_unit">Wind in %1$s</string>
+    <string name="wind_speed">Wind Speed</string>
+    <string name="amount_at_place">%1$s %2$s</string>
+    <string name="list_separator">", "</string>
+    <string name="snow_depth_rise">+%1$s</string>
+    <string name="snow_depth_fall">-%1$s</string>
 </resources>

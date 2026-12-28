@@ -9,17 +9,18 @@ import java.net.URI
  * were on. Port of `InAppBrowser`.
  *
  * YouTube stays outside: its app plays a live stream better and with the user's
- * account. Other schemes (`mailto:`, Maps, Settings) are not web pages and go
+ * account. Bluesky does too, for the same reason: writing to the developer
+ * takes the user's account. Other schemes (`mailto:`, Maps, Settings) are not web pages and go
  * to their app.
  */
 object InAppBrowser {
-    private val youTubeHosts = listOf("youtube.com", "youtu.be")
+    private val outsideHosts = listOf("youtube.com", "youtu.be", "bsky.app")
 
     fun opens(url: String): Boolean {
         val uri = runCatching { URI(url) }.getOrNull() ?: return false
         val scheme = uri.scheme?.lowercase() ?: return false
         if (scheme != "http" && scheme != "https") return false
         val host = uri.host?.lowercase() ?: return false
-        return youTubeHosts.none { host == it || host.endsWith(".$it") }
+        return outsideHosts.none { host == it || host.endsWith(".$it") }
     }
 }

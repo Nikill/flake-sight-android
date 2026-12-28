@@ -72,4 +72,39 @@ class DistanceSortingTests {
         assertEquals(3, repository.resorts.take(3).nearest(15, grenoble).size)
         assertTrue(emptyList<Resort>().nearest(15, grenoble).isEmpty())
     }
+
+    // Map radius around the user
+
+    @Test
+    fun mapRadiusShowsTheFiveNearestResorts() {
+        val radius = repository.resorts.mapRadius(grenoble)!!
+        assertTrue(repository.resorts.count { it.distanceFrom(grenoble) < radius } >= 5)
+        assertTrue(radius < 50_000)
+    }
+
+    @Test
+    fun mapRadiusStaysWideAmongCloseResorts() {
+        val corbier = repository.resort("le-corbier")!!
+        assertEquals(15_000.0, repository.resorts.mapRadius(Coordinate(corbier.latitude, corbier.longitude)))
+    }
+
+    /** Alyeska, in Alaska, is over 2,000 km from the other resorts. */
+    @Test
+    fun mapRadiusIgnoresDistantNeighboursOfAnIsolatedResort() {
+        val alyeska = repository.resort("alyeska")!!
+        assertEquals(120_000.0, repository.resorts.mapRadius(Coordinate(alyeska.latitude, alyeska.longitude)))
+    }
+
+    @Test
+    fun mapRadiusReachesTheNearestResortFromParis() {
+        val paris = Coordinate(48.8566, 2.3522)
+        val nearest = repository.resorts.nearest(1, paris).first()
+        assertTrue(repository.resorts.mapRadius(paris)!! > nearest.distanceFrom(paris))
+    }
+
+    @Test
+    fun noMapRadiusTooFarFromEveryResort() {
+        assertEquals(null, repository.resorts.mapRadius(Coordinate(-21.1, 55.5)))
+        assertEquals(null, emptyList<Resort>().mapRadius(grenoble))
+    }
 }

@@ -40,6 +40,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.tanukee.flakesight.core.mapRadius
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -292,6 +295,7 @@ private fun SnowMap(
     val cameraPositionState = view.camera
     var isMapLoaded by remember { mutableStateOf(false) }
     val framingPadding = with(LocalDensity.current) { 48.dp.roundToPx() }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(cameraPositionState.isMoving) {
         if (cameraPositionState.isMoving && cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE) {
             view.isPositionedByUser = true
@@ -313,6 +317,17 @@ private fun SnowMap(
         uiSettings = MapUiSettings(zoomControlsEnabled = false, mapToolbarEnabled = false),
         contentPadding = contentPadding,
         onMapClick = { onSelect(null) },
+        // My Location centres on the user, wide enough to show the resorts around
+        // (iOS #208), instead of the street zoom of the default button.
+        onMyLocationButtonClick = {
+            userLocation?.let { user ->
+                myLocationBounds(resorts, user)?.let {
+                    view.isPositionedByUser = true
+                    scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLngBounds(it, framingPadding)) }
+                }
+            }
+            userLocation != null
+        },
         onMapLoaded = {
             if (!view.isFramed) {
                 val start = userLocation?.let { framing(resorts, it) } ?: view.bounds
@@ -348,9 +363,23 @@ private fun SnowMap(
     }
 }
 
-/** The user and the 15 nearest resorts, at least [MINIMUM_SPAN_METRES] across. */
-private fun framing(resorts: List<Resort>, user: Coordinate): LatLngBounds? {
-    val nearest = resorts.nearest(15, user)
+/**
+ * What My Location shows: the user in the middle, [mapRadius] each way, or the
+ * user and the 5 nearest resorts when the closest is too far for a radius.
+ */
+private fun myLocationBounds(resorts: List<Resort>, user: Coordinate): LatLngBounds? {
+    val radius = resorts.mapRadius(user) ?: return framing(resorts, user, count = 5)
+    val latitudeReach = radius / METRES_PER_DEGREE_OF_LATITUDE
+    val longitudeReach = latitudeReach / cos(Math.toRadians(user.latitude))
+    return LatLngBounds(
+        LatLng(user.latitude - latitudeReach, user.longitude - longitudeReach),
+        LatLng(user.latitude + latitudeReach, user.longitude + longitudeReach),
+    )
+}
+
+/** The user and the [count] nearest resorts, at least [MINIMUM_SPAN_METRES] across. */
+private fun framing(resorts: List<Resort>, user: Coordinate, count: Int = 15): LatLngBounds? {
+    val nearest = resorts.nearest(count, user)
     if (nearest.isEmpty()) return null
     val halfSpan = MINIMUM_SPAN_METRES / 2 / METRES_PER_DEGREE_OF_LATITUDE
     return LatLngBounds.builder().apply {

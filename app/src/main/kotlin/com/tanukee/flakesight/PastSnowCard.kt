@@ -167,7 +167,9 @@ private fun pastDepthSentence(past: PastSnowfall, period: SnowfallPeriod, resort
         is PastSnowfall.DepthSummary.Steady -> stringResource(R.string.past_depth_steady, centimetres(summary.centimetres, locale), place)
         is PastSnowfall.DepthSummary.Changed -> {
             val amount = centimetres(summary.centimetres, locale)
-            val signed = (if (summary.change > 0) "+" else "-") + centimetres(kotlin.math.abs(summary.change), locale)
+            // Japanese ends the sentence with a verb: "85 cm増えました", "減りました" (iOS #192).
+            val size = centimetres(kotlin.math.abs(summary.change), locale)
+            val signed = stringResource(if (summary.change > 0) R.string.snow_depth_rise else R.string.snow_depth_fall, size)
             if (period == SnowfallPeriod.SEASON) {
                 stringResource(R.string.past_depth_change_season, amount, place, signed)
             } else {

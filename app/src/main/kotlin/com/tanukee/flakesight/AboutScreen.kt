@@ -53,10 +53,13 @@ import androidx.compose.ui.semantics.Role
 import com.tanukee.flakesight.core.ResortRepository
 import com.tanukee.flakesight.core.SnowDepthReport
 import com.tanukee.flakesight.core.TopResort
+import com.tanukee.flakesight.core.WindSpeedUnit
 import java.net.URLEncoder
 
 /** Where support requests go, as on iOS (`AppLinks.supportEmail`). */
 private const val SUPPORT_EMAIL = "n.balligand@yahoo.com"
+private const val BLUESKY_HANDLE = "nikill.bsky.social"
+private const val BLUESKY_URL = "https://bsky.app/profile/$BLUESKY_HANDLE"
 
 /**
  * The policy's public copy, which Google Play also links to; beside the iOS
@@ -121,6 +124,7 @@ fun AboutScreen(repository: ResortRepository, favoriteResortIDs: List<String>, o
                 leadingContent = { Icon(painterResource(R.drawable.ic_snowflake), null) },
             ) { Text(stringResource(R.string.powder_alerts)) }
             TopResortRadiusRow()
+            WindSpeedUnitRow()
             SectionTitle(stringResource(R.string.app_icon))
             for (choice in AppIconChoice.entries) {
                 val isSelected = choice == appIcon
@@ -143,6 +147,11 @@ fun AboutScreen(repository: ResortRepository, favoriteResortIDs: List<String>, o
                 },
                 supportingContent = { Text(SUPPORT_EMAIL) },
             ) { Text(stringResource(R.string.support)) }
+            // A second way to get in touch (iOS #193), in the Bluesky app when installed: the link leaves the app.
+            ListItem(
+                modifier = Modifier.clickable { runCatching { uriHandler.openUri(BLUESKY_URL) } },
+                supportingContent = { Text(BLUESKY_HANDLE) },
+            ) { Text("Bluesky") }
 
             SectionTitle(stringResource(R.string.credits))
             CreditRow(stringResource(R.string.developer), "Nicolas Balligand")
@@ -184,6 +193,33 @@ private fun TopResortRadiusRow() {
                     onClick = {
                         radius = option
                         preferences.edit().putInt(TopResort.RADIUS_KEY, option).apply()
+                        isExpanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** "Wind Speed": km/h or m/s (iOS #197), kept under the iOS key. */
+@Composable
+private fun WindSpeedUnitRow() {
+    val context = LocalContext.current
+    val unit = rememberWindSpeedUnit()
+    var isExpanded by remember { mutableStateOf(false) }
+    Box {
+        ListItem(
+            modifier = Modifier.clickable { isExpanded = true },
+            leadingContent = { Text("💨") },
+            trailingContent = { Text(unit.symbol) },
+        ) { Text(stringResource(R.string.wind_speed)) }
+        DropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }, modifier = Modifier.align(Alignment.TopEnd)) {
+            for (option in WindSpeedUnit.entries) {
+                DropdownMenuItem(
+                    text = { Text(option.symbol) },
+                    trailingIcon = { if (option == unit) Icon(painterResource(R.drawable.ic_check), null) },
+                    onClick = {
+                        setWindSpeedUnit(context, option)
                         isExpanded = false
                     },
                 )

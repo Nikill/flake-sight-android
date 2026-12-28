@@ -104,6 +104,22 @@ fun Iterable<Resort>.nearest(count: Int, location: Coordinate): List<Resort> =
     sortedBy { it.distanceFrom(location) }.take(maxOf(count, 0))
 
 /**
+ * How far around [location], in metres, the map shows when the user asks for
+ * their position: enough for the five nearest resorts, with a margin. Resorts
+ * beyond 100 km don't widen it, except the nearest one, so that at least one
+ * always shows; and it never goes under 15 km, so the valleys around stay in
+ * view among close resorts. `null` without resorts, or when the nearest is over
+ * 1,000 km away. Port of `mapRadius(around:)` (iOS #208).
+ */
+fun Iterable<Resort>.mapRadius(location: Coordinate): Double? {
+    val distances = nearest(5, location).map { it.distanceFrom(location) }
+    val closest = distances.firstOrNull() ?: return null
+    if (closest > 1_000_000) return null
+    val reach = maxOf(closest, minOf(distances.last(), 100_000.0))
+    return maxOf(reach * 1.2, 15_000.0)
+}
+
+/**
  * The resorts the map opens on before the user's position is known: those of
  * North America for someone whose region is the United States or Canada, those
  * of East Asia for someone in Japan, Korea, China, Taiwan or Hong Kong, the

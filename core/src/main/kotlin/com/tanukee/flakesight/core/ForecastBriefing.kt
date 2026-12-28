@@ -139,6 +139,11 @@ data class GoodSkiingDay(
     val freshSnow: Double,
 )
 
+/** Gusts strong enough to disturb the lifts, on the first day concerned. Port of `WindWarning`. */
+data class WindWarning(val day: Day, /** The strongest gust of the lifts' hours still to come that day, km/h. */ val maxGusts: Double) {
+    enum class Day { TODAY, TOMORROW }
+}
+
 /**
  * The hourly forecast condensed into what a skier asks: is snow coming in
  * the next hours, and which coming days have fresh snow under a clear sky,
@@ -157,6 +162,9 @@ class ForecastBriefing(forecast: DetailedForecast, val now: Instant, val zone: Z
 
     /** `null` when the model gave no depth for the current hour. */
     val snowDepth: SnowDepth?
+
+    /** `null` when no strong gust is forecast while the lifts run, today or tomorrow. */
+    val windWarning: WindWarning?
 
     init {
         val order = mutableListOf<ForecastPeriod>()
@@ -180,6 +188,7 @@ class ForecastBriefing(forecast: DetailedForecast, val now: Instant, val zone: Z
         snowDepth = top?.let { level ->
             level.hours.lastOrNull { it.start <= now && now < it.end }?.snowDepth?.let { SnowDepth(level.level, it) }
         }
+        windWarning = windWarning(periods, top?.level, now.atZone(zone).toLocalDate())
     }
 
     /**
@@ -209,6 +218,9 @@ class ForecastBriefing(forecast: DetailedForecast, val now: Instant, val zone: Z
         /** Calm means gusts below this, in km/h. */
         const val CALM_GUST_THRESHOLD = 40.0
 
+        /** Gusts from which the wind may disturb the lifts, in km/h. There is no common rule: each lift has its own limit. */
+        const val WIND_WARNING_GUST_THRESHOLD = 60.0
+
         /** Less snow than this over a period or the next 24 hours, in centimetres, is no snow. */
         internal const val DRY_PERIOD_SNOWFALL = 0.5
 
@@ -220,6 +232,25 @@ class ForecastBriefing(forecast: DetailedForecast, val now: Instant, val zone: Z
 
         /** A model's depth for a whole ski area is not precise to the centimetre. */
         const val SNOW_DEPTH_STEP = 5
+
+        /**
+         * The strongest gust at the top level between 09:00 and 18:00 today, hours
+         * already past left out, or in tomorrow's when today stays under the
+         * threshold. The night does not count: the lifts are closed.
+         */
+        private fun windWarning(periods: List<BriefingPeriod>, topLevel: ForecastLevel?, today: LocalDate): WindWarning? {
+            if (topLevel == null) return null
+            fun warning(day: WindWarning.Day, date: LocalDate): WindWarning? {
+                val gusts = periods
+                    .filter { it.period.isSkiing && it.period.day == date }
+                    .flatMap { it.levels }
+                    .filter { it.level == topLevel }
+                    .mapNotNull { it.maxGusts }
+                    .maxOrNull() ?: return null
+                return if (gusts >= WIND_WARNING_GUST_THRESHOLD) WindWarning(day, gusts) else null
+            }
+            return warning(WindWarning.Day.TODAY, today) ?: warning(WindWarning.Day.TOMORROW, today.plusDays(1))
+        }
 
         /** Every snowy hour at the top level from the current one to 24 hours ahead, dry hours between them included. */
         private fun upcomingSnow(top: LevelHourlyForecast, now: Instant): UpcomingSnow? {
