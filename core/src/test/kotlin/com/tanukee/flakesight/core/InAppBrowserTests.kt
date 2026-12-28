@@ -62,4 +62,9 @@ class InAppBrowserTests {
     fun otherSchemesLeaveTheApp(address: String) {
         assertFalse(InAppBrowser.opens(address))
     }
+
+    @Test
+    fun blueskyLeavesTheApp() {
+        assertFalse(InAppBrowser.opens("https://bsky.app/profile/example.com"))
+    }
 }
