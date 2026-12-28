@@ -161,7 +161,7 @@
     <string name="freezing_level_and_wind">Isotherme 0 °C et vent</string>
     <string name="every_six_hours">Toutes les six heures, d\'après le bulletin</string>
     <string name="rain_snow_limit_spoken">%1$s : limite pluie-neige %2$s, isotherme 0 °C %3$s.</string>
-    <string name="wind_spoken">%1$d km/h %2$s à %3$s</string>
+    <string name="wind_spoken">%1$s %2$s à %3$s</string>
     <string name="rain_snow">Pluie-neige</string>
     <string name="read_full_bulletin">Lire le bulletin complet sur meteofrance.com</string>
     <string name="bulletin_licence">Hauteur de neige : bulletins d\'avalanche de Météo-France, Licence Ouverte 2.0.</string>
@@ -340,4 +340,8 @@
     <string name="snow_depth_trend_summary">%1$s le %2$s · maximum %3$s le %4$s</string>
     <string name="snow_depth_trend_highest">%1$s le %2$s, le maximum</string>
     <string name="snow_depth_trend_spoken">Hauteur de neige, %1$s : %2$s.</string>
+    <string name="wind_warning_today">Rafales jusqu\'à %1$s aujourd\'hui, les remontées en altitude pourraient être perturbées</string>
+    <string name="wind_warning_tomorrow">Rafales jusqu\'à %1$s demain, les remontées en altitude pourraient être perturbées</string>
+    <string name="wind_in_unit">Vent en %1$s</string>
+    <string name="wind_speed">Vitesse du vent</string>
 </resources>

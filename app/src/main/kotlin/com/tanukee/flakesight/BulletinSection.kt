@@ -46,6 +46,7 @@ import com.tanukee.flakesight.core.AvalancheRisk
 import com.tanukee.flakesight.core.ForecastLevel
 import com.tanukee.flakesight.core.FreshSnow
 import com.tanukee.flakesight.core.MountainWeather
+import com.tanukee.flakesight.core.WindSpeedUnit
 import com.tanukee.flakesight.core.SlopeAspect
 import com.tanukee.flakesight.core.SnowDepthReading
 import com.tanukee.flakesight.core.SnowDepthReport
@@ -539,10 +540,13 @@ private fun WindRows(
     locale: Locale,
     hourLabel: (Instant) -> String,
 ) {
+    // In the unit chosen in About (iOS #197).
+    val unit = rememberWindSpeedUnit()
     val spoken = periods.map { (date, period) ->
         val winds = weather.windAltitudes.zip(period.wind).mapNotNull { (altitude, wind) ->
             if (altitude == null || wind == null) return@mapNotNull null
-            stringResource(R.string.wind_spoken, wind.speed, wind.aspect?.let { aspectAbbreviation(it) } ?: "", metres(altitude, locale))
+            val speed = windSpeedLabel(wind.speed.toDouble(), unit, locale)
+            stringResource(R.string.wind_spoken, speed, wind.aspect?.let { aspectAbbreviation(it) } ?: "", metres(altitude, locale))
         }
         "${hourLabel(date)}: ${winds.joinToString(", ")}."
     }.joinToString(" ")
@@ -552,16 +556,19 @@ private fun WindRows(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(metres(altitude, locale), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(58.dp))
                 periods.forEach { (_, period) ->
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { WindCell(period.wind.getOrNull(index)) }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { WindCell(period.wind.getOrNull(index), unit) }
                 }
             }
+        }
+        if (weather.windAltitudes.any { it != null }) {
+            Text(stringResource(R.string.wind_in_unit, unit.symbol), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 /** An arrow pointing where the wind blows (it comes from the bulletin's direction) and its speed, stronger in bolder colour. */
 @Composable
-private fun WindCell(wind: MountainWeather.Wind?) {
+private fun WindCell(wind: MountainWeather.Wind?, unit: WindSpeedUnit) {
     if (wind == null) {
         Text("-", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
         return
@@ -580,7 +587,7 @@ private fun WindCell(wind: MountainWeather.Wind?) {
             color = if (aspect == null) Color.Transparent else color,
             modifier = Modifier.rotate(((aspect?.degrees ?: 0.0) + 180).toFloat()),
         )
-        Text(wind.speed.toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(unit.value(wind.speed.toDouble()).toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 

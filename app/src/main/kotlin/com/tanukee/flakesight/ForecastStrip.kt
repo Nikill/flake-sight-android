@@ -223,6 +223,7 @@ private fun StripContent(
         }
         }
         if (!isPlaceholder) {
+            briefing?.let { WindWarningBanner(it) }
             val sentences = listOfNotNull(
                 briefing?.let { upcomingSnowSentence(it, locale) },
                 briefing?.let { goodDaysSentence(it, locale) },
