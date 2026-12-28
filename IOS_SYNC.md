@@ -6,12 +6,12 @@ The iOS app ([Nikill/ski-patrol](https://github.com/Nikill/ski-patrol)) is the r
 
 | Field | Value |
 |---|---|
-| iOS commit last synced | `5740cd0` (dev, "Merge pull request #187 from Nikill/feature/widget-captures"), version 1.7 |
-| Synced on | 2026-12-22 |
+| iOS commit last synced | `755c859` (dev, "Merge pull request #189 from Nikill/docs/japanese-listing-snow-first"), version 1.7 |
+| Synced on | 2026-12-28 |
 
 Each sync reads the iOS commits after this one, ports what applies to Android, then updates this table in the same pull request.
 
-This sync ported the `CHANGELOG.md` entries of 1.7 added on `dev` since `5b1d499`: the top resort radius (#176), the list grouped by country (#174), the bulletins' snow depth over 30 days or the season (#122), the Aussois webcams on Skaping (#183) and the closest-typo search (#181). Apple-only and not ported: the iPhone sheet fix (#146), the demo mode and App Store captures (debug and marketing tooling). The next sync reads `dev` again.
+This sync ported the `CHANGELOG.md` entries of 1.7 added on `dev` since `5740cd0`: the wind warning on the weather card (#195), the wind speed unit in About, km/h or m/s, m/s by default in Japan (#197), the Bluesky row under Support (#193), My Location framing the user with the resorts around instead of the street zoom (#208), and the revised Japanese texts (#190, #192), with the place before the amount in recent snow and a verb ending a depth change. Apple-only and not ported: the pins drawn only in the visible area (#206, a MapKit freeze; Google's map is not affected the same way), the powder alert tap crash (#198), the iPhone sheet and glass fixes (#199, #201, #203, #205) and the Japanese App Store listing (#189). The next sync reads `dev` again.
 
 Will not be ported, by the developer's decision: the iCloud sync (#121). Do not propose it again in a later sync.
 
@@ -33,7 +33,7 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 |---|---|---|
 | Catalogue models (`Resort`, `Webcam`, `Parking`, `ResortSeason`, provider and capability types) | Ported | `core/.../Resort.kt`, `Webcam.kt` |
 | `ResortSearch`, `SearchText`, `Iterable<Resort>.matching` | Ported | `core/.../ResortSearch.kt`; `ResortSearchTests` ported (typos tried one, then two, so "chamrouse" finds Chamrousse alone) |
-| `InAppBrowser` | Ported | `core/.../InAppBrowser.kt` decides which links open in the app; the app opens them in a Custom Tab (`InAppBrowserView.kt`, androidx.browser). `InAppBrowserTests` ported |
+| `InAppBrowser` | Ported | `core/.../InAppBrowser.kt` decides which links open in the app (YouTube and Bluesky leave it); the app opens them in a Custom Tab (`InAppBrowserView.kt`, androidx.browser). `InAppBrowserTests` ported |
 | `ResortPhoto`, `LocalForecast`, foreign countries | Ported | in `Resort.kt` and `CatalogRules.kt`: the photo with its licence check, the local forecast links, `onHomeContinent` for the map's framing; the photo hero and its credit menu in `ResortPhotoView.kt` |
 | `WidgetReloadSchedule` | Ported | `core/.../WidgetReloadSchedule.kt`: hourly, nothing between 21:00 and 06:00 resort time, 15 minutes after a failure. `WidgetReloadScheduleTests` ported |
 | `PastSnowfall`, `SnowfallPeriod`, `ForecastService.pastSnowfall` | Ported | `core/.../PastSnowfall.kt`; the 7 days / 30 days / Season control and the depth chart in `PastSnowCard.kt`. `SnowfallPeriodTests`, `PastSnowDepthTests` ported |
@@ -52,7 +52,8 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 | `ResortListSection` | Ported | `core/.../ResortListSections.kt`; the sections, their titles ("France 145", "Favourites") and the favourites' rounded group in `MainActivity.kt`. `ResortListSectionsTests` ported |
 | `SnowDepthHistory`, `SnowDepthTrend`, `SnowDepthHistoryService` | Ported | `core/.../SnowDepthHistory.kt`, days as `LocalDate`s; the chart and its sentences in `PastSnowCard.kt`, sharing the drawing with the model's curve. `SnowDepthTrendTests` ported, the wording tests check the values the sentences read; the `ForecastLoader` tests are the card's loading |
 | `CatalogUpdateTests` | Ported | `decodesTheFileAndStoresIt` becomes a file round trip, plus `failedRefreshKeepsTheStoredUpdate`; `travelsToTheWatch` with Wear OS |
-| `Resort.distance`, `nearest` | Ported | `distanceFrom`, `Iterable<Resort>.nearest` |
+| `Resort.distance`, `nearest`, `mapRadius(around:)` | Ported | `distanceFrom`, `Iterable<Resort>.nearest`, `Iterable<Resort>.mapRadius` (My Location's framing in `ResortMapScreen.kt`) |
+| `WindSpeedUnit` | Ported | `core/.../WindSpeedUnit.kt`, kept under the iOS key `windSpeedUnit`; the About choice and the formatting in `WindSpeed.kt`. `WindSpeedUnitTests` ported |
 | `DistanceSortingTests` | Ported | read `sortedResorts` instead of `resortsByFavorites` until CarPlay and the Watch are ported |
 | `LocationProvider` | Ported | in the app (`LocationProvider.kt`): one fix on demand, approximate position only |
 | `SnowTotals`, `ResortSortOrder`, `Resort.snowRankingLevel`, `ForecastService.snowTotals` | Partly | totals, batching, cache and every `ResortSortOrder`. The map's sentences are built in the app |
@@ -74,7 +75,7 @@ Left for a decision of the developer, not ported yet: resorts in the system sear
 | `ForecastService` (daily, hourly, models, snow totals), `ResortForecast`, `DetailedForecast`, `ForecastLevel`, `DailyForecast`, `WeatherCondition` | Partly | every request with its cache; wording moves to the app's strings, `core` gives whole centimetres, degrees and weekdays. `snowSummary` gives values (`SnowSummary`), worded by the share image |
 | `ForecastServiceTests` | Ported | |
 | `ForecastDisplayTests` | Partly | display and snow summary tests as values; the VoiceOver tests with Android Auto |
-| `ForecastBriefing` (`ForecastPeriod`, `UpcomingSnow`, `GoodSkiingDay`, `SnowDepth`) | Ported | sentences built in the app from the briefing's values |
+| `ForecastBriefing` (`ForecastPeriod`, `UpcomingSnow`, `GoodSkiingDay`, `SnowDepth`, `WindWarning`) | Ported | sentences built in the app from the briefing's values; the wind warning banner in `WindSpeed.kt` |
 | `ForecastBriefingTests` | Ported | wording tests check the values the sentences read; `sentencesReadInFrench` is the app's French strings |
 | `SnowDepthReport`, `SnowDepthReading`, `AvalancheRisk`, `SnowDepthLoader`, `FreshSnow`, `MountainWeather`, `SlopeAspect` | Partly | the whole file as the app reads it; the report is kept in the app's files instead of the App Group. `depthOnly` comes with Wear OS |
 | `SnowDepthTests`, `AvalancheBulletinTests` | Partly | reading, wording values, slopes, fresh snow, mountain forecast, file and refresh tests; the CarPlay and Watch tests with those surfaces |

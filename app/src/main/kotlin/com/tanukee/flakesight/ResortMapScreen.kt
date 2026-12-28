@@ -318,7 +318,7 @@ private fun SnowMap(
         contentPadding = contentPadding,
         onMapClick = { onSelect(null) },
         // My Location centres on the user, wide enough to show the resorts around
-        // (iOS #200), instead of the street zoom of the default button.
+        // (iOS #208), instead of the street zoom of the default button.
         onMyLocationButtonClick = {
             userLocation?.let { user ->
                 myLocationBounds(resorts, user)?.let {
